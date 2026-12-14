@@ -1,0 +1,11 @@
+# Source assignment PDF & temporary KiCad backups
+ceir_exams.pdf
+*.kicad_pcb-bak
+*.kicad_sch-bak
+*-backups/
+fp-info-cache
+_tmp_*/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

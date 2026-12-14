@@ -1,0 +1,1856 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Екзамен · Варіант 1 · Цифровий годинник 00:00:00 – 23:59:59 (+1 Будильник і Arduino TFT)</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #111827;
+      --card: #161f30;
+      --border: #26334d;
+      --fg: #e5ecf6;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-fg: #ffffff;
+      --secondary: #1e293b;
+      --emerald: #059669;
+      --emerald-h: #10b981;
+      --sky: #0284c7;
+      --sky-h: #0ea5e9;
+      --amber: #d97706;
+      --amber-h: #f59e0b;
+      --rose: #e11d48;
+      --rose-h: #f43f5e;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 12px 14px;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1960px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .hidden { display: none !important; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .header-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .title-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .subtitle {
+      margin: 4px 0 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .preset-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      padding-left: 8px;
+      border-left: 1px solid var(--border);
+    }
+
+    button, select {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 8px;
+      padding: 6px 10px;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--fg);
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+
+    button:hover { background: var(--secondary); }
+
+    .btn-emerald {
+      background: var(--emerald);
+      border-color: var(--emerald);
+      color: #fff;
+      font-weight: 700;
+    }
+    .btn-emerald:hover { background: var(--emerald-h); }
+
+    .btn-sky {
+      background: var(--sky);
+      border-color: var(--sky);
+      color: #fff;
+      font-weight: 700;
+    }
+    .btn-sky:hover { background: var(--sky-h); }
+
+    .btn-amber {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: #fff;
+      font-weight: 700;
+    }
+    .btn-amber:hover { background: var(--amber-h); }
+
+    .btn-rose {
+      background: var(--rose);
+      border-color: var(--rose);
+      color: #fff;
+      font-weight: 700;
+    }
+    .btn-rose:hover { background: var(--rose-h); }
+
+    .btn-mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      padding: 5px 8px;
+      font-size: 11.5px;
+    }
+
+    .btn-sm {
+      padding: 4px 9px;
+      font-size: 11.5px;
+      border-radius: 6px;
+    }
+
+    .btn-muted {
+      background: var(--surface);
+      color: var(--muted);
+      border-color: var(--border);
+    }
+    .btn-muted:hover { color: var(--fg); background: var(--secondary); }
+
+    .btn-active {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+    }
+    .btn-active:hover { background: #2563eb; }
+
+    /* Status strip */
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 8px;
+    }
+
+    .stat-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 11px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .stat-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .stat-disp-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .c-amber { color: #fbbf24; }
+    .c-pink { color: #f472b6; }
+    .c-red { color: #f87171; }
+    .c-emerald { color: #4ade80; }
+    .c-sky { color: #38bdf8; }
+    .c-purple { color: #c084fc; }
+    .c-rose { color: #fb7185; }
+    .c-muted { color: var(--muted); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+    /* Nav tabs */
+    .tabs-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
+
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .toolbar-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-right: 2px;
+    }
+
+    .insp-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .insp-text {
+      flex: 1 1 360px;
+      color: var(--muted);
+    }
+    .insp-text strong { color: var(--fg); }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      color: var(--fg);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+
+    .sch-scroll {
+      overflow: auto;
+      border-radius: 10px;
+      background: #0a101d;
+      border: 1px solid var(--border);
+      cursor: grab;
+      user-select: none;
+      max-height: 78vh;
+    }
+    .sch-scroll.panning { cursor: grabbing; }
+    .sch-scroll svg {
+      display: block;
+      height: auto;
+    }
+
+    .sch-wire {
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .sch-wire-hit {
+      fill: none;
+      stroke: transparent;
+      stroke-width: 14;
+      cursor: pointer;
+    }
+    .wire-dim { opacity: 0.12; }
+    .wire-glow { filter: drop-shadow(0 0 3.5px currentColor); }
+    .wire-sel { filter: drop-shadow(0 0 8px currentColor); }
+    .ic-box { cursor: pointer; }
+    .ic-dim { opacity: 0.20; }
+    .seg-on { fill: #ef4444; filter: drop-shadow(0 0 4px #ef4444); }
+    .seg-off { fill: #1f2937; }
+    .clickable { cursor: pointer; }
+    .clickable:hover { opacity: 0.88; }
+    svg text { user-select: none; }
+
+    /* Tables & Math */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 12px;
+    }
+
+    .table-wrap { overflow-x: auto; }
+    .pin-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      margin-top: 8px;
+    }
+    .pin-table th {
+      text-align: left;
+      padding: 8px;
+      border-bottom: 1px solid var(--border);
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .pin-table td {
+      padding: 7px 8px;
+      border-bottom: 1px solid rgba(38, 51, 77, 0.65);
+      vertical-align: top;
+    }
+    .pin-table tr:hover td { background: var(--surface); }
+
+    .formula-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- HEADER + CLOCK SIMULATION CONTROLS -->
+    <header class="card header-row">
+      <div>
+        <div class="title-wrap">
+          <h1 class="title">Варіант 1 · Цифровий годинник 00:00:00 – 23:59:59 (Повна схема + обидва +1 бали)</h1>
+          <span class="badge">5.0V · ≤400 mA · 20 ІС + 6×7-seg + Arduino + TFT</span>
+        </div>
+        <p id="header-summary" class="subtitle"></p>
+      </div>
+
+      <div class="btn-row">
+        <button id="btn-run" class="btn-emerald">Пауза (1 Гц)</button>
+        <button id="btn-fast" class="btn-amber">Тест 1 кГц (п.7): ВИМК</button>
+        <button id="btn-tick" class="btn-mono">+1с</button>
+        <button id="btn-min" class="btn-sky">Кнопка «Хв»</button>
+        <button id="btn-hr" class="btn-sky">Кнопка «Год»</button>
+        <button id="btn-alm-sw" class="btn-rose">Будильник: УВІМК</button>
+        <div class="preset-group">
+          <button data-time="9,59,56" class="preset-btn btn-mono">09:59:56</button>
+          <button data-time="23,59,56" class="preset-btn btn-mono">23:59:56</button>
+          <button data-time="7,29,57" class="preset-btn btn-mono">07:29:57</button>
+          <button data-time="0,0,0" class="preset-btn btn-mono">00:00:00</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- LIVE STATUS STRIP -->
+    <section class="status-grid">
+      <div class="stat-box">
+        <div class="stat-label">1. Тактовий генератор</div>
+        <div id="st-clk" class="stat-val c-emerald"></div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">2. Секунди (CD4518 #1)</div>
+        <div id="st-sec" class="stat-val c-sky"></div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">3. Хвилини (CD4518 #2)</div>
+        <div id="st-min" class="stat-val c-purple"></div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">4. Години (CD4518 #3)</div>
+        <div id="st-hr" class="stat-val c-amber"></div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">5. Будильник (+1 · 74HC86)</div>
+        <div id="st-alm" class="stat-val"></div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">6. Arduino SPI (3×74HC165)</div>
+        <div id="st-spi" class="stat-val c-pink"></div>
+      </div>
+      <div class="stat-box stat-disp-box">
+        <div>
+          <div class="stat-label">Табло + струм</div>
+          <div id="st-disp" class="stat-val c-red" style="font-size:15px;"></div>
+        </div>
+        <div id="st-ma" class="badge"></div>
+      </div>
+    </section>
+
+    <!-- NAV TABS + DISPLAY TYPE SELECTOR -->
+    <nav class="tabs-bar">
+      <div class="btn-row">
+        <button data-tab="full" class="tab-btn">1. Повна схема (20 ІС, пін-у-пін)</button>
+        <button data-tab="pinout" class="tab-btn">2. Таблиця всіх з'єднань + BOM (Склад і докупка)</button>
+        <button data-tab="math" class="tab-btn">3. Математика, антибрязкіт, таймінги і +1 блоки</button>
+      </div>
+
+      <div class="btn-row">
+        <label class="toolbar-label" for="disp-select">7-seg індикатор (спільний катод):</label>
+        <select id="disp-select">
+          <option value="3611AS" selected>3611AS (0.36" · як у ЛР-7.1: 1,6=GND)</option>
+          <option value="5161AS">5161AS / 5611AH (0.56" · 3,8=GND)</option>
+        </select>
+        <label class="toolbar-label" style="margin-left:6px;" for="alm-preset">Будильник:</label>
+        <select id="alm-preset">
+          <option value="7,30" selected>07:30</option>
+          <option value="10,0">10:00</option>
+          <option value="0,0">00:00</option>
+          <option value="23,59">23:59</option>
+        </select>
+      </div>
+    </nav>
+
+    <!-- TAB 1: FULL SINGLE-CANVAS ALL-IC SCHEMATIC -->
+    <section id="tab-full" class="card">
+      <div class="toolbar-row">
+        <div class="btn-row">
+          <span class="toolbar-label">Підсвітити вузол:</span>
+          <button data-grp="all" class="grp-btn btn-sm">Уся схема</button>
+          <button data-grp="gen" class="grp-btn btn-sm">1. 32768 Гц → 1 Гц / 1 кГц</button>
+          <button data-grp="sec" class="grp-btn btn-sm">2. Секунди + R=QB·QC</button>
+          <button data-grp="min" class="grp-btn btn-sm">3. Хвилини + 74HC14/1N4148</button>
+          <button data-grp="hr" class="grp-btn btn-sm">4. Години + скид 24</button>
+          <button data-grp="disp" class="grp-btn btn-sm">5. CD4511 + 6×7-seg + Colon</button>
+          <button data-grp="alarm" class="grp-btn btn-sm">6. +1 Будильник (74HC86)</button>
+          <button data-grp="arduino" class="grp-btn btn-sm">7. +1 Arduino + 3×74HC165</button>
+        </div>
+
+        <div class="btn-row">
+          <span class="toolbar-label">Масштаб:</span>
+          <button data-zoom="100" class="zoom-btn btn-mono btn-sm">Вся (100%)</button>
+          <button data-zoom="150" class="zoom-btn btn-mono btn-sm">150%</button>
+          <button data-zoom="220" class="zoom-btn btn-mono btn-sm">220%</button>
+          <button data-zoom="300" class="zoom-btn btn-mono btn-sm">300%</button>
+        </div>
+      </div>
+
+      <div class="insp-bar">
+        <div id="insp-bar" class="insp-text"></div>
+        <div class="legend-row">
+          <span class="legend-item"><span class="dot" style="background:#22c55e"></span>Такт / 1 Гц</span>
+          <span class="legend-item"><span class="dot" style="background:#38bdf8"></span>Секунди BCD</span>
+          <span class="legend-item"><span class="dot" style="background:#c084fc"></span>Хвилини BCD</span>
+          <span class="legend-item"><span class="dot" style="background:#fbbf24"></span>Години / Будильник</span>
+          <span class="legend-item"><span class="dot" style="background:#f43f5e"></span>Reset / Сегменти</span>
+          <span class="legend-item"><span class="dot" style="background:#f472b6"></span>SPI 74HC165</span>
+          <button id="btn-clear-sel" class="btn-sm hidden">Скинути вибір</button>
+        </div>
+      </div>
+
+      <div class="sch-scroll" id="sch-scroll">
+        <svg id="full-svg" viewBox="0 0 2360 2060" style="width: 100%;"></svg>
+      </div>
+    </section>
+
+    <!-- TAB 2: COMPLETE PINOUT & BOM -->
+    <section id="tab-pinout" class="card hidden">
+      <div class="grid-2">
+        <div class="card" style="background:var(--surface);">
+          <div class="header-row">
+            <h2 class="title" style="font-size:14px;">Попінова таблиця з'єднань (усі 20 ІС, без жодного плаваючого входу)</h2>
+            <span id="pinout-disp-badge" class="badge"></span>
+          </div>
+          <div class="table-wrap">
+            <table class="pin-table">
+              <thead>
+                <tr>
+                  <th>Блок</th>
+                  <th>Звідки (ІС і пін)</th>
+                  <th>Куди (ІС і пін)</th>
+                  <th>Призначення / Номінал</th>
+                </tr>
+              </thead>
+              <tbody id="pin-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card" style="background:var(--surface);">
+          <div class="header-row">
+            <h2 class="title" style="font-size:14px;">Повний перелік компонентів (BOM) + що докупити</h2>
+            <span class="badge">Живлення 5.0V · Ліміт ≤ 400 mA</span>
+          </div>
+          <div class="table-wrap">
+            <table class="pin-table">
+              <thead>
+                <tr>
+                  <th>Позиція / Номінал</th>
+                  <th>К-ть</th>
+                  <th>Де стоїть у схемі</th>
+                  <th>Примітка</th>
+                </tr>
+              </thead>
+              <tbody id="bom-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: MATH, ANTI-BOUNCE & +1 LOGIC -->
+    <section id="tab-math" class="card hidden">
+      <div class="grid-2">
+        <div class="formula-box">
+          <h3 class="title" style="font-size:13.5px; margin-bottom:6px; color:#4ade80;">1. Генератор 1 Гц + Тест 1 кГц (п.1, п.7)</h3>
+          <div>• Кварц <strong>32768 Гц</strong> = 2¹⁵ Гц.</div>
+          <div>• <strong>CD4060BE</strong>: внутрішній інвертор на пінах 11 (CLK_I) і 10 (CLK_O) з <strong>R_f = 10 МОм</strong> між 11–10, <strong>R_s = 100 кОм</strong> послідовно з кварцом і <strong>C1=C2 = 22 пФ (C0G/NP0)</strong> на GND.</div>
+          <div>• Максимальний вихід CD4060 — <strong>Q14 (пін 3)</strong>: 32768 / 2¹⁴ = 32768 / 16384 = <strong>2 Гц</strong>.</div>
+          <div>• <strong>CD4013BE</strong> (пін 2 ~Q1 → пін 5 D1): ділить 2 Гц на 2 → на піні 1 (Q1) чистий меандр <strong>1.000 Гц</strong> (50% шпаруватість).</div>
+          <div>• <strong>Швидкий тест (п.7)</strong>: вихід <strong>Q5 (пін 5)</strong> CD4060 дає 32768 / 32 = <strong>1024 Гц ≈ 1 кГц</strong> — перемикач <code>SW_TEST</code> перекидає такт секунд на нього для перевірки 09:59:59 → 10:00:00 і 23:59:59 → 00:00:00.</div>
+        </div>
+
+        <div class="formula-box">
+          <h3 class="title" style="font-size:13.5px; margin-bottom:6px; color:#38bdf8;">2. Скидання секунд/хвилин (6) та годин (24) (п.2–4)</h3>
+          <div>• <strong>Секунди/Хвилини (десятки 0..5)</strong>: перехід 5 (0101₂) → 6 (0110₂). Перше число з одночасним <code>QB=1</code> (пін 12) і <code>QC=1</code> (пін 13) — це 6. Формула: <strong>R = QB · QC</strong> на <code>CD4081BE</code>. Число 7 недосяжне через миттєвий асинхронний скид.</div>
+          <div>• <strong>Такт Хв / Год без гонок і без блокування кнопок (п.3, п.6)</strong>: чому не можна прямо кидати <code>QC</code> на діодне АБО? Бо з :40 по :59 <code>QC=1</code> (+5V) і кнопка «Хв» би не спрацьовувала. Рішення: <strong>RC-диференціатор (10 нФ + 10 кОм на +5V + діод-обмежувач 1N4148)</strong> зрізає саме спад <code>QC</code> при 59→00 у гострий імпульс через <strong>74HC14N</strong> (~70 мкс HIGH), далі <strong>діодне АБО на 1N4148</strong> + 10 кОм до GND на <code>1CLK</code> CD4518. Тепер і перенос на :00, і кнопки «Хв»/«Год» працюють в будь-яку секунду!</div>
+          <div>• <strong>Години (00..23 → 00)</strong>: при переході 23 → 24 десятки годин = <strong>2 (0010₂, QB=1)</strong>, одиниці годин = <strong>4 (0100₂, QC=1)</strong>. Чому досить 2 бітів? В усіх числах 00..23 ніколи не буває <code>Hr_tens.QB=1</code> (десятки ≥ 2) і <code>Hr_ones.QC=1</code> (одиниці 4..7) одночасно (максимум 20..23 мають одиниці 0..3). Формула: <strong>R_hr = Hr_tens.QB · Hr_ones.QC</strong> на обидва скиди (пін 7 і пін 15) <code>CD4518 #3</code>.</div>
+        </div>
+
+        <div class="formula-box">
+          <h3 class="title" style="font-size:13.5px; margin-bottom:6px; color:#fbbf24;">3. +1 бал: Будильник на 4× SN74HC86N + 13× 1N4148 (п.8)</h3>
+          <div>• Години і хвилини кодуються рівно <strong>13 активними бітами BCD</strong>: Hr_tens (2 біти: QA, QB) + Hr_ones (4 біти) + Min_tens (3 біти: QA..QC) + Min_ones (4 біти).</div>
+          <div>• Кожен біт <code>Q_i</code> порівнюється з відповідним DIP-перемикачем (із підтяжкою 10 кОм на GND) на XOR <strong>SN74HC86N</strong>: <code>X_i = Q_i ⊕ DIP_i</code>.</div>
+          <div>• Якщо <strong>біти збігаються</strong> → <code>X_i = 0</code>. Якщо хоча б один не збігається → <code>X_i = 1</code> (+5V) проходить через діод <strong>1N4148</strong> на лінію <code>MISMATCH</code> (10 кОм на GND).</div>
+          <div>• Коли збігаються <strong>усі 13 бітів</strong> → <code>MISMATCH = 0</code> → запасний 14-й XOR (другий вхід на +5V) інвертує це в <code>ALM_MATCH = 1</code> → 4-й вентиль <strong>CD4081 (12,13→11)</strong> з перемикачем <code>SW_ALM</code> → база <strong>2N2222</strong> (через 2.2 кОм) → пищалка + LED.</div>
+        </div>
+
+        <div class="formula-box">
+          <h3 class="title" style="font-size:13.5px; margin-bottom:6px; color:#f472b6;">4. +1 бал: Arduino + 3× SN74HC165N + TFT ST7735 (п.9)</h3>
+          <div>• Arduino <strong>не рахує час і не керує лічильниками</strong> — вона лише зчитує готові 24 біти BCD з виходів трьох <code>CD4518</code> через ланцюг зсувних регістрів <strong>3× SN74HC165N</strong> по апаратному SPI.</div>
+          <div>• Спільні лінії для всіх трьох 74HC165: <code>SH/~LD (пін 1) ← D8</code>, <code>CLK (пін 2) ← D13 (SCK)</code>, <code>CLK INH (пін 15) → GND</code>.</div>
+          <div>• Послідовний ланцюг: <code>U18 (#1 Години, SER=GND) QH(9) → U19 (#2 Хвилини) SER(10) → QH(9) → U20 (#3 Секунди) SER(10) → QH(9) → Arduino D12 (MISO)</code>.</div>
+          <div>• Перший байт по SPI приходить від #3 (Секунди: старший півбайт H..E = десятки, молодший D..A = одиниці), другий — Хвилини, третій — Години. Дисплей <strong>ST7735</strong> сидить на тій самій шині SPI (<code>D13 SCK, D11 MOSI, D10 CS, D9 DC, D7 RST</code>; резистори 1 кОм на лініях даних, якщо плата без конвертера 3.3V).</div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    const SEG_MAP = {
+      0: [1, 1, 1, 1, 1, 1, 0],
+      1: [0, 1, 1, 0, 0, 0, 0],
+      2: [1, 1, 0, 1, 1, 0, 1],
+      3: [1, 1, 1, 1, 0, 0, 1],
+      4: [0, 1, 1, 0, 0, 1, 1],
+      5: [1, 0, 1, 1, 0, 1, 1],
+      6: [1, 0, 1, 1, 1, 1, 1],
+      7: [1, 1, 1, 0, 0, 0, 0],
+      8: [1, 1, 1, 1, 1, 1, 1],
+      9: [1, 1, 1, 1, 0, 1, 1]
+    };
+
+    const DISP_PINOUTS = {
+      '3611AS': {
+        label: '3611AS (0.36" Сп. катод)',
+        cathodes: '1, 6 → GND · пін 7 (DP) вільн.',
+        pins: { a: 10, b: 9, c: 8, d: 5, e: 4, f: 2, g: 3 }
+      },
+      '5161AS': {
+        label: '5161AS / 5611AH (0.56" Сп. катод)',
+        cathodes: '3, 8 → GND · пін 5 (DP) вільн.',
+        pins: { a: 7, b: 6, c: 4, d: 2, e: 1, f: 9, g: 10 }
+      }
+    };
+
+    const CD4511_SEG_PINS = [
+      { name: 'a', cd: 13, idx: 0 },
+      { name: 'b', cd: 12, idx: 1 },
+      { name: 'c', cd: 11, idx: 2 },
+      { name: 'd', cd: 10, idx: 3 },
+      { name: 'e', cd: 9,  idx: 4 },
+      { name: 'f', cd: 15, idx: 5 },
+      { name: 'g', cd: 14, idx: 6 }
+    ];
+
+    // 13 active alarm bits in exact order matching DIP switches & 74HC86 gates
+    const ALARM_BIT_DEFS = [
+      { id: 'HT1', label: 'Г.дес B1 (2)',  src: 'U5 пін 12 (HrT.QB)',  ic: 'U14 (74HC86 #1)', inA: 1,  inB: 2,  out: 3  },
+      { id: 'HT0', label: 'Г.дес B0 (1)',  src: 'U5 пін 11 (HrT.QA)',  ic: 'U14 (74HC86 #1)', inA: 4,  inB: 5,  out: 6  },
+      { id: 'HO3', label: 'Г.од B3 (8)',   src: 'U5 пін 6 (HrO.QD)',   ic: 'U14 (74HC86 #1)', inA: 9,  inB: 10, out: 8  },
+      { id: 'HO2', label: 'Г.од B2 (4)',   src: 'U5 пін 5 (HrO.QC)',   ic: 'U14 (74HC86 #1)', inA: 12, inB: 13, out: 11 },
+      { id: 'HO1', label: 'Г.од B1 (2)',   src: 'U5 пін 4 (HrO.QB)',   ic: 'U15 (74HC86 #2)', inA: 1,  inB: 2,  out: 3  },
+      { id: 'HO0', label: 'Г.од B0 (1)',   src: 'U5 пін 3 (HrO.QA)',   ic: 'U15 (74HC86 #2)', inA: 4,  inB: 5,  out: 6  },
+      { id: 'MT2', label: 'Хв.дес B2 (4)', src: 'U4 пін 13 (MinT.QC)', ic: 'U15 (74HC86 #2)', inA: 9,  inB: 10, out: 8  },
+      { id: 'MT1', label: 'Хв.дес B1 (2)', src: 'U4 пін 12 (MinT.QB)', ic: 'U15 (74HC86 #2)', inA: 12, inB: 13, out: 11 },
+      { id: 'MT0', label: 'Хв.дес B0 (1)', src: 'U4 пін 11 (MinT.QA)', ic: 'U16 (74HC86 #3)', inA: 1,  inB: 2,  out: 3  },
+      { id: 'MO3', label: 'Хв.од B3 (8)',  src: 'U4 пін 6 (MinO.QD)',  ic: 'U16 (74HC86 #3)', inA: 4,  inB: 5,  out: 6  },
+      { id: 'MO2', label: 'Хв.од B2 (4)',  src: 'U4 пін 5 (MinO.QC)',  ic: 'U16 (74HC86 #3)', inA: 9,  inB: 10, out: 8  },
+      { id: 'MO1', label: 'Хв.од B1 (2)',  src: 'U4 пін 4 (MinO.QB)',  ic: 'U16 (74HC86 #3)', inA: 12, inB: 13, out: 11 },
+      { id: 'MO0', label: 'Хв.од B0 (1)',  src: 'U4 пін 3 (MinO.QA)',  ic: 'U17 (74HC86 #4)', inA: 1,  inB: 2,  out: 3  }
+    ];
+
+    const state = {
+      h: 7,
+      m: 29,
+      s: 57,
+      halfPhase: 1,   // 1 = 1Hz HIGH (colons lit), 0 = 1Hz LOW
+      running: true,
+      fastTest: false,
+      almH: 7,
+      almM: 30,
+      almEnabled: true,
+      dispType: '3611AS',
+      activeTab: 'full',
+      filterGrp: 'all',
+      selectedWire: null,
+      selectedIc: null,
+      zoom: 100
+    };
+
+    function bits4(v) { return [v & 1, (v >> 1) & 1, (v >> 2) & 1, (v >> 3) & 1]; }
+    function bitsStr(b) { return `${b[3]}${b[2]}${b[1]}${b[0]}`; }
+    function pad2(n) { return String(n).padStart(2, '0'); }
+
+    function stepSecond() {
+      state.s += 1;
+      if (state.s >= 60) {
+        state.s = 0;
+        state.m += 1;
+        if (state.m >= 60) {
+          state.m = 0;
+          state.h = (state.h + 1) % 24;
+        }
+      }
+    }
+
+    function stepMinuteBtn() {
+      state.m = (state.m + 1) % 60;
+      renderAll();
+    }
+
+    function stepHourBtn() {
+      state.h = (state.h + 1) % 24;
+      renderAll();
+    }
+
+    function setAlarmPreset(hh, mm) {
+      state.almH = hh;
+      state.almM = mm;
+      renderAll();
+    }
+
+    function computeClock() {
+      const hrT = Math.floor(state.h / 10), hrO = state.h % 10;
+      const minT = Math.floor(state.m / 10), minO = state.m % 10;
+      const secT = Math.floor(state.s / 10), secO = state.s % 10;
+
+      const d = {
+        hrT:  { val: hrT,  bits: bits4(hrT),  segs: SEG_MAP[hrT]  },
+        hrO:  { val: hrO,  bits: bits4(hrO),  segs: SEG_MAP[hrO]  },
+        minT: { val: minT, bits: bits4(minT), segs: SEG_MAP[minT] },
+        minO: { val: minO, bits: bits4(minO), segs: SEG_MAP[minO] },
+        secT: { val: secT, bits: bits4(secT), segs: SEG_MAP[secT] },
+        secO: { val: secO, bits: bits4(secO), segs: SEG_MAP[secO] }
+      };
+
+      const aHrT = Math.floor(state.almH / 10), aHrO = state.almH % 10;
+      const aMinT = Math.floor(state.almM / 10), aMinO = state.almM % 10;
+
+      const clockAlmBits = [
+        d.hrT.bits[1], d.hrT.bits[0],
+        d.hrO.bits[3], d.hrO.bits[2], d.hrO.bits[1], d.hrO.bits[0],
+        d.minT.bits[2], d.minT.bits[1], d.minT.bits[0],
+        d.minO.bits[3], d.minO.bits[2], d.minO.bits[1], d.minO.bits[0]
+      ];
+      const dipBits = [
+        (aHrT >> 1) & 1, aHrT & 1,
+        (aHrO >> 3) & 1, (aHrO >> 2) & 1, (aHrO >> 1) & 1, aHrO & 1,
+        (aMinT >> 2) & 1, (aMinT >> 1) & 1, aMinT & 1,
+        (aMinO >> 3) & 1, (aMinO >> 2) & 1, (aMinO >> 1) & 1, aMinO & 1
+      ];
+      const xorOuts = clockAlmBits.map((b, i) => b ^ dipBits[i]);
+      const mismatch = xorOuts.some(x => x === 1) ? 1 : 0;
+      const almMatch = mismatch === 0 ? 1 : 0;
+      const buzzerOn = almMatch === 1 && state.almEnabled;
+
+      const digitsArr = [d.secO, d.secT, d.minO, d.minT, d.hrO, d.hrT];
+      const litSegs = digitsArr.reduce((acc, item) => acc + item.segs.reduce((p, c) => p + c, 0), 0);
+      const colonOn = state.fastTest ? 1 : state.halfPhase;
+      const segMa = litSegs * 6.4;
+      const colonMa = colonOn ? 18 : 0;
+      const logicMa = 12;
+      const arduinoTftMa = 65;
+      const buzzerMa = buzzerOn ? 25 : 0;
+      const estMa = Math.round(segMa + colonMa + logicMa + arduinoTftMa + buzzerMa);
+
+      const byteSecHex = ((secT << 4) | secO).toString(16).toUpperCase().padStart(2, '0');
+      const byteMinHex = ((minT << 4) | minO).toString(16).toUpperCase().padStart(2, '0');
+      const byteHrHex  = ((hrT  << 4) | hrO ).toString(16).toUpperCase().padStart(2, '0');
+
+      return {
+        d, digitsArr, clockAlmBits, dipBits, xorOuts, mismatch, almMatch, buzzerOn,
+        colonOn, litSegs, estMa, byteSecHex, byteMinHex, byteHrHex
+      };
+    }
+
+    const IC_INFO = {
+      U1:  { name: 'U1 · CD4060BE (DIP-16)', grp: ['gen'], desc: 'Кварцовий генератор 32768 Гц + 14-розрядний дільник. Піни 11–10: R_f=10 МОм, R_s=100 кОм до кварца, C1=C2=22 пФ C0G на GND. Q14 (пін 3) = 2 Гц; Q5 (пін 5) = 1024 Гц ≈ 1 кГц для п.7. Пін 12 (RST)=GND, 16=+5V, 8=GND (+0.1µF).' },
+      U2:  { name: 'U2 · CD4013BE (DIP-14)', grp: ['gen'], desc: 'Тригер #1 ділить 2 Гц навпіл: CLK1(3) ← Q14, ~Q1(2) → D1(5), S1(6)=R1(4)=GND. На Q1(1) чистий меандр 1 Гц; ~Q1(2) йде на 74HC14 для двокрапок, щоб не навантажувати Q1. Входи 2-ї половини (8,9,10,11) → GND!' },
+      U6:  { name: 'U6 · SN74HC14N (DIP-14)', grp: ['min', 'hr', 'disp'], desc: 'Усі 6 тригерів Шмітта задіяні! 1(1→2) і 2(3→4) — антибрязкіт кнопок «Хв» і «Год». 3(5→6) і 4(9→8) — перетворення спаду QC у гострі 70 мкс імпульси переносу. 5(11→10) і 6(13→12) — буфери для 2×LED двокрапок. 14=+5V, 7=GND.' },
+      U3:  { name: 'U3 · CD4518BE #1 (Секунди, DIP-16)', grp: ['sec', 'disp', 'arduino'], desc: 'Верхня половина: Сек. од. (0..9), 1CLK(1) ← 1 Гц/1 кГц, 1EN(2)=+5V, 1RST(7)=GND. Нижня половина: Сек. дес. (0..5), 2CLK(9)=GND, 2EN(10) ← 1QD(6) по спаду 9→0, 2RST(15) ← R_sec(QB·QC).' },
+      U4:  { name: 'U4 · CD4518BE #2 (Хвилини, DIP-16)', grp: ['min', 'disp', 'alarm', 'arduino'], desc: 'Верхня половина: Хв. од. (0..9), 1CLK(1) ← діодне АБО (перенос Сек + кнопка «Хв»), 1EN(2)=+5V, 1RST(7)=GND. Нижня половина: Хв. дес. (0..5), 2EN(10) ← 1QD(6), 2RST(15) ← R_min(QB·QC).' },
+      U5:  { name: 'U5 · CD4518BE #3 (Години, DIP-16)', grp: ['hr', 'disp', 'alarm', 'arduino'], desc: 'Верхня половина: Год. од., 1CLK(1) ← діодне АБО (перенос Хв + кнопка «Год»). Нижня половина: Год. дес., 2EN(10) ← 1QD(6). Обидва скиди (пін 7 і пін 15) зʼєднані разом на R_hr = HrT.QB · HrO.QC (скид при 24).' },
+      U7:  { name: 'U7 · CD4081BE (4×AND, DIP-14)', grp: ['sec', 'min', 'hr', 'alarm'], desc: 'УВАГА до пінів CD4081: виходи 3, 4, 10, 11! Вент.1 (1,2→3): R_sec=QB·QC. Вент.2 (5,6→4): R_min=QB·QC. Вент.3 (8,9→10): R_hr=HrT.QB·HrO.QC. Вент.4 (12,13→11): дозвіл +1 будильника (ALM_MATCH · SW_ALM).' },
+      U8:  { name: 'U8 · CD4511BE (Сек. одиниці, DIP-16)', grp: ['disp'], desc: 'BCD→7-seg. Входи A(7)=QA, B(1)=QB, C(2)=QC, D(6)=QD. /LT(3)=+5V, /BI(4)=+5V, LE(5)=GND. Виходи 13..14 через 7×330 Ом на індикатор #0.' },
+      U9:  { name: 'U9 · CD4511BE (Сек. десятки, DIP-16)', grp: ['disp'], desc: 'BCD→7-seg для десятків секунд (0..5). Входи A(7), B(1), C(2), D(6). /LT(3)=/BI(4)=+5V, LE(5)=GND.' },
+      U10: { name: 'U10 · CD4511BE (Хв. одиниці, DIP-16)', grp: ['disp'], desc: 'BCD→7-seg для одиниць хвилин (0..9). Входи A(7), B(1), C(2), D(6).' },
+      U11: { name: 'U11 · CD4511BE (Хв. десятки, DIP-16)', grp: ['disp'], desc: 'BCD→7-seg для десятків хвилин (0..5). Входи A(7), B(1), C(2), D(6).' },
+      U12: { name: 'U12 · CD4511BE (Год. одиниці, DIP-16)', grp: ['disp'], desc: 'BCD→7-seg для одиниць годин (0..9). Входи A(7), B(1), C(2), D(6).' },
+      U13: { name: 'U13 · CD4511BE (Год. десятки, DIP-16)', grp: ['disp'], desc: 'BCD→7-seg для десятків годин (0..2). Входи A(7), B(1), C(2), D(6).' },
+      U14: { name: 'U14 · SN74HC86N (#1 Будильник, DIP-14)', grp: ['alarm'], desc: 'Порівнює 4 старші біти годин: HrT.QB, HrT.QA, HrO.QD, HrO.QC з DIP-перемикачами. Виходи 3, 6, 8, 11 → діоди 1N4148 на шину MISMATCH.' },
+      U15: { name: 'U15 · SN74HC86N (#2 Будильник, DIP-14)', grp: ['alarm'], desc: 'Порівнює HrO.QB, HrO.QA, MinT.QC, MinT.QB з DIP-перемикачами. Виходи 3, 6, 8, 11 → діоди 1N4148 на MISMATCH.' },
+      U16: { name: 'U16 · SN74HC86N (#3 Будильник, DIP-14)', grp: ['alarm'], desc: 'Порівнює MinT.QA, MinO.QD, MinO.QC, MinO.QB з DIP-перемикачами. Виходи 3, 6, 8, 11 → діоди 1N4148 на MISMATCH.' },
+      U17: { name: 'U17 · SN74HC86N (#4 Будильник, DIP-14)', grp: ['alarm'], desc: 'Вент.1 (1,2→3) порівнює MinO.QA. Вент.2 (4,5→6) інвертує MISMATCH (пін 5 = +5V): при повному збігу всіх 13 бітів дає 1 на піні 6! Вільні входи 9,10,12,13 → GND.' },
+      U18: { name: 'U18 · SN74HC165N (#1 Години, DIP-16)', grp: ['arduino'], desc: 'Паралельно-послідовний зсувний регістр: D..A (14,13,12,11) ← HrO, H..E (6,5,4,3) ← HrT. SER(10)=GND, CLK_INH(15)=GND, QH(9) → U19 SER(10).' },
+      U19: { name: 'U19 · SN74HC165N (#2 Хвилини, DIP-16)', grp: ['arduino'], desc: 'D..A (14..11) ← MinO, H..E (6..3) ← MinT. SER(10) ← U18 QH(9), CLK_INH(15)=GND, QH(9) → U20 SER(10).' },
+      U20: { name: 'U20 · SN74HC165N (#3 Секунди, DIP-16)', grp: ['arduino'], desc: 'D..A (14..11) ← SecO, H..E (6..3) ← SecT. SER(10) ← U19 QH(9), CLK_INH(15)=GND, QH(9) → Arduino D12 (MISO). Спільні SH/~LD(1) ← D8, CLK(2) ← D13.' },
+      ARD: { name: 'Arduino Uno / Nano (Тільки зчитування SPI + TFT)', grp: ['arduino'], desc: 'Не замінює жодного лічильника! Читає 24 біти годинника по SPI через U18..U20 (D13 SCK, D12 MISO, D8 SH/~LD) і виводить великі цифри на TFT ST7735.' },
+      TFT: { name: 'TFT ST7735 (1.8" 128×160 SPI)', grp: ['arduino'], desc: 'Показує час HH:MM:SS та стан будильника. Підключення: SCK←D13, SDA←D11, CS←D10, DC/A0←D9, RST←D7 (через 1 кОм якщо без конвертера 3.3V).' }
+    };
+
+    let wireRegistry = {};
+
+    function isWireVisible(id, grps, ics) {
+      if (state.selectedWire) return state.selectedWire === id;
+      if (state.selectedIc) return ics.includes(state.selectedIc);
+      if (state.filterGrp !== 'all') return grps.includes(state.filterGrp);
+      return true;
+    }
+
+    function isIcVisible(icId) {
+      if (state.selectedWire) {
+        const meta = wireRegistry[state.selectedWire];
+        return meta ? meta.ics.includes(icId) : true;
+      }
+      if (state.selectedIc) return state.selectedIc === icId;
+      if (state.filterGrp !== 'all') return (IC_INFO[icId] && IC_INFO[icId].grp.includes(state.filterGrp));
+      return true;
+    }
+
+    function wire(id, d, active, activeCol, grps, ics, desc) {
+      wireRegistry[id] = { active, col: activeCol, grps, ics, desc };
+      const vis = isWireVisible(id, grps, ics);
+      const sel = state.selectedWire === id;
+      const col = !vis ? '#334155' : (active || sel || state.selectedIc || state.filterGrp !== 'all' ? activeCol : '#475569');
+      const sw = sel ? 4.2 : (active && vis ? 2.7 : 1.75);
+      const cls = `sch-wire ${!vis ? 'wire-dim' : ''} ${active && vis ? 'wire-glow' : ''} ${sel ? 'wire-sel' : ''}`;
+      return `<g data-wid="${id}">
+        <path d="${d}" class="${cls}" stroke="${col}" stroke-width="${sw}"/>
+        <path d="${d}" class="sch-wire-hit"/>
+      </g>`;
+    }
+
+    function jdot(x, y, col, vis = true) {
+      return `<circle cx="${x}" cy="${y}" r="3.4" fill="${vis ? col : '#334155'}" opacity="${vis ? 1 : 0.2}"/>`;
+    }
+
+    function gndSym(x, y) {
+      return `<g>
+        <line x1="${x}" y1="${y}" x2="${x}" y2="${y + 6}" stroke="#64748b" stroke-width="1.8"/>
+        <line x1="${x - 7}" y1="${y + 6}" x2="${x + 7}" y2="${y + 6}" stroke="#64748b" stroke-width="2"/>
+        <line x1="${x - 4.5}" y1="${y + 10}" x2="${x + 4.5}" y2="${y + 10}" stroke="#64748b" stroke-width="1.8"/>
+        <line x1="${x - 2}" y1="${y + 14}" x2="${x + 2}" y2="${y + 14}" stroke="#64748b" stroke-width="1.5"/>
+      </g>`;
+    }
+
+    function vccSym(x, y) {
+      return `<g>
+        <line x1="${x}" y1="${y}" x2="${x}" y2="${y - 7}" stroke="#ef4444" stroke-width="1.8"/>
+        <line x1="${x - 6}" y1="${y - 7}" x2="${x + 6}" y2="${y - 7}" stroke="#ef4444" stroke-width="2.1"/>
+        <text x="${x}" y="${y - 10}" text-anchor="middle" font-size="8.5" font-family="monospace" font-weight="800" fill="#ef4444">+5V</text>
+      </g>`;
+    }
+
+    function resH(x, y, lbl, w = 26) {
+      return `<g>
+        <rect x="${x}" y="${y - 4.5}" width="${w}" height="9" rx="2" fill="#161f30" stroke="#e2e8f0" stroke-width="1.3"/>
+        <text x="${x + w / 2}" y="${y - 7}" text-anchor="middle" font-size="8" font-family="monospace" font-weight="700" fill="#cbd5e1">${lbl}</text>
+      </g>`;
+    }
+
+    function resV(x, y, lbl) {
+      return `<g>
+        <rect x="${x - 4.5}" y="${y}" width="9" height="20" rx="2" fill="#161f30" stroke="#e2e8f0" stroke-width="1.3"/>
+        <text x="${x + 7}" y="${y + 13}" text-anchor="start" font-size="8" font-family="monospace" font-weight="700" fill="#94a3b8">${lbl}</text>
+      </g>`;
+    }
+
+    function capV(x, y, lbl) {
+      return `<g>
+        <line x1="${x - 7}" y1="${y}" x2="${x + 7}" y2="${y}" stroke="#f59e0b" stroke-width="2.1"/>
+        <line x1="${x - 7}" y1="${y + 6}" x2="${x + 7}" y2="${y + 6}" stroke="#f59e0b" stroke-width="2.1"/>
+        <text x="${x + 9}" y="${y + 6}" text-anchor="start" font-size="8" font-family="monospace" font-weight="700" fill="#fbbf24">${lbl}</text>
+      </g>`;
+    }
+
+    function capH(x, y, lbl) {
+      return `<g>
+        <line x1="${x}" y1="${y - 7}" x2="${x}" y2="${y + 7}" stroke="#f59e0b" stroke-width="2.1"/>
+        <line x1="${x + 6}" y1="${y - 7}" x2="${x + 6}" y2="${y + 7}" stroke="#f59e0b" stroke-width="2.1"/>
+        <text x="${x + 3}" y="${y - 10}" text-anchor="middle" font-size="8" font-family="monospace" font-weight="700" fill="#fbbf24">${lbl}</text>
+      </g>`;
+    }
+
+    function diodeRight(x, y, lbl) {
+      return `<g>
+        <polygon points="${x},${y - 6} ${x},${y + 6} ${x + 11},${y}" fill="#fbbf24" stroke="#0f172a" stroke-width="1"/>
+        <line x1="${x + 11}" y1="${y - 6}" x2="${x + 11}" y2="${y + 6}" stroke="#f8fafc" stroke-width="2"/>
+        ${lbl ? `<text x="${x + 5.5}" y="${y - 9}" text-anchor="middle" font-size="7.8" font-family="monospace" font-weight="700" fill="#fde68a">${lbl}</text>` : ''}
+      </g>`;
+    }
+
+    function pinBadge(x, y, num, lbl, side, bgCol, lblCol = '#0f172a') {
+      const sNum = String(num);
+      const bw = Math.max(20, Math.round(sNum.length * 6.0 + 7));
+      const bh = 15;
+      const bx = side === 'left' ? x - bw : x;
+      const txLbl = side === 'left' ? x + 4 : x - 4;
+      const anchor = side === 'left' ? 'start' : 'end';
+      return `<g>
+        <rect x="${bx}" y="${y - bh / 2}" width="${bw}" height="${bh}" rx="2.5" fill="${bgCol}" stroke="#0f172a" stroke-width="1"/>
+        <text x="${bx + bw / 2}" y="${y + 3.2}" text-anchor="middle" font-size="8.6" font-family="monospace" font-weight="800" fill="#0f172a">${sNum}</text>
+        ${lbl ? `<text x="${txLbl}" y="${y + 3.2}" text-anchor="${anchor}" font-size="8.7" font-family="monospace" font-weight="700" fill="${lblCol}">${lbl}</text>` : ''}
+      </g>`;
+    }
+
+    function draw7Seg(x, y, scale, segs, onColor = '#ef4444') {
+      const cls = i => (segs[i] ? 'seg-on' : 'seg-off');
+      const fillOn = segs.map(v => v ? `style="fill:${onColor}"` : '');
+      return `<g transform="translate(${x},${y}) scale(${scale})">
+        <rect x="0" y="0" width="36" height="54" rx="4" fill="#090d16" stroke="#334155" stroke-width="1.4"/>
+        <polygon class="${cls(0)}" ${fillOn[0]} points="8,5 28,5 25,9 11,9"/>
+        <polygon class="${cls(1)}" ${fillOn[1]} points="29,6 32,9 30,25 27,26 25,23 26,10"/>
+        <polygon class="${cls(2)}" ${fillOn[2]} points="27,28 30,30 28,46 25,49 23,45 24,31"/>
+        <polygon class="${cls(3)}" ${fillOn[3]} points="6,49 26,49 23,45 9,45"/>
+        <polygon class="${cls(4)}" ${fillOn[4]} points="7,28 10,31 9,45 5,48 4,45 5,30"/>
+        <polygon class="${cls(5)}" ${fillOn[5]} points="9,6 12,10 11,23 8,26 6,25 7,9"/>
+        <polygon class="${cls(6)}" ${fillOn[6]} points="9,27 12,25 24,25 27,27 24,29 12,29"/>
+      </g>`;
+    }
+
+    function icGroup(icId, body) {
+      const vis = isIcVisible(icId);
+      return `<g data-ic="${icId}" class="ic-box ${vis ? '' : 'ic-dim'}">${body}</g>`;
+    }
+
+    function renderSchematic(c) {
+      wireRegistry = {};
+      let w = '';
+      let p = '';
+
+      const dispInfo = DISP_PINOUTS[state.dispType];
+
+      // ================================================================
+      // 1. GENERATOR: 32768 Hz -> CD4060 (U1) -> CD4013 (U2) -> SW_TEST
+      // ================================================================
+      w += wire('XTAL_OSC', 'M 58,118 L 74,118 L 74,100 L 102,100 M 128,100 L 145,100 M 74,118 L 74,165 L 102,165 M 128,165 L 145,165', true, '#22c55e', ['gen'], ['U1'],
+        'Кварц 32768 Гц + R_f=10 МОм між пінами 11 і 10 CD4060BE, R_s=100 кОм на піні 10 та два C0G конденсатори C1=C2=22 пФ на GND.');
+      w += wire('XTAL_OSC', 'M 42,140 L 42,158 M 42,164 L 42,196 M 88,165 L 88,180 M 88,186 L 88,204', true, '#f59e0b', ['gen'], ['U1'],
+        'Петля генератора 32768 Гц: C1 (22 пФ) на пін 11 і C2 (22 пФ) після R_s=100 кОм на GND.');
+      w += wire('U1_RST', 'M 135,230 L 145,230 M 135,230 L 135,248', false, '#64748b', ['gen'], ['U1'],
+        'U1 CD4060BE пін 12 (RESET) → на GND (0).');
+
+      // U1 Q14 (2Hz) -> U2 CLK1 (pin 3)
+      w += wire('CLK_2HZ', 'M 325,110 L 355,110', true, '#22c55e', ['gen'], ['U1', 'U2'],
+        '2 Гц: U1 CD4060BE пін 3 (Q14, ÷16384) → U2 CD4013BE пін 3 (CLK1).');
+      // U1 Q5 (1024Hz) -> SW_TEST
+      w += wire('CLK_1KHZ', 'M 325,210 L 535,210 L 535,132 L 560,132', state.fastTest, '#f59e0b', ['gen'], ['U1'],
+        '~1 кГц (1024 Гц, п.7): U1 CD4060BE пін 5 (Q5, ÷32) → перемикач SW_TEST для швидкої перевірки 09:59:59→10:00:00 і 23:59:59→00:00:00.');
+
+      // U2 CD4013 ~Q1 -> D1, S1/R1/FF2 -> GND
+      w += wire('U2_TOGGLE', 'M 535,148 L 548,148 L 548,225 L 348,225 L 348,148 L 355,148', true, '#22c55e', ['gen'], ['U2'],
+        'Зворотний звʼязок ÷2: U2 CD4013BE пін 2 (~Q1) → пін 5 (D1). На виході Q1 (пін 1) отримуємо рівно 1.000 Гц.');
+      w += wire('U2_GND', 'M 332,185 L 365,185 M 332,265 L 365,265 M 332,185 L 332,282', false, '#64748b', ['gen'], ['U2'],
+        'U2 CD4013BE: піни 4(R1), 6(S1) та вся 2-га половина (піни 8,9,10,11) → жорстко на GND!');
+
+      // U2 Q1 (1Hz) -> SW_TEST + U2 ~Q1 -> U6 pins 11,13
+      w += wire('CLK_1HZ', 'M 535,100 L 560,100', !state.fastTest && state.halfPhase === 1, '#22c55e', ['gen', 'sec'], ['U2', 'U3'],
+        '1.000 Гц (основний такт): U2 CD4013BE пін 1 (Q1) → нормальний вхід SW_TEST.');
+      w += wire('CLK_SEC_IN', 'M 642,116 L 675,116 L 675,92 L 700,92', state.fastTest || state.halfPhase === 1, state.fastTest ? '#f59e0b' : '#22c55e', ['gen', 'sec'], ['U2', 'U3'],
+        `Тактовий сигнал секунд (${state.fastTest ? '1024 Гц ТЕСТ' : '1 Гц'}): з SW_TEST → U3 CD4518BE #1 пін 1 (1CLK).`);
+
+      w += wire('COLON_IN', 'M 548,148 L 548,340 L 240,340 L 240,860 L 255,860 M 240,930 L 255,930', state.colonOn === 1, '#22c55e', ['gen', 'disp'], ['U2', 'U6'],
+        '1 Гц (~Q1 з U2 пін 2) → буфер 74HC14N піни 11 і 13 для двокрапок (не вантажить тригер CD4013 напряму!).');
+
+      // ================================================================
+      // 2. BUTTONS (BTN_MIN, BTN_HR) + 74HC14N (U6) + 1N4148 DIODE-OR
+      // ================================================================
+      w += wire('BTN_MIN_RC', 'M 90,455 L 155,455 M 185,455 L 255,455', true, '#c084fc', ['min'], ['U6'],
+        'Кнопка «Хв»: R_pu=10 кОм на +5V, кнопка на GND, R=10 кОм + C=1 мкФ на GND → U6 SN74HC14N пін 1 (1A).');
+      w += wire('BTN_MIN_RC', 'M 118,455 L 118,425 M 215,455 L 215,475 M 215,481 L 215,500', false, '#f59e0b', ['min'], ['U6'],
+        'RC-антибрязкіт кнопки «Хв» (10к/10к/1мкФ, τ=10 мс).');
+      w += wire('BTN_MIN_PULSE', 'M 440,455 L 480,455 M 491,455 L 550,455 L 550,475', false, '#c084fc', ['min'], ['U6', 'U4'],
+        'Чистий імпульс кнопки «Хв» (U6 пін 2) → діод D1 (1N4148) → вузол MIN_CLK (U4 пін 1).');
+
+      // Sec_tens.QC -> RC diff -> U6 pin 5 -> pin 6 -> D3 -> MIN_CLK
+      w += wire('SEC_CARRY_RAW', 'M 900,300 L 924,300 L 924,406 L 125,406 L 125,540 L 160,540 M 166,540 L 255,540 M 228,540 L 228,520', c.d.secT.bits[2] === 1, '#38bdf8', ['sec', 'min'], ['U3', 'U6'],
+        'Перенос Сек→Хв: U3 пін 13 (Sec_tens.QC) → 10 нФ + 10 кОм на +5V + діод 1N4148 на +5V → U6 пін 5. При спаді 59→00 формує імпульс 70 мкс!');
+      w += wire('SEC_CARRY_PULSE', 'M 440,540 L 480,540 M 491,540 L 550,540 L 550,475', false, '#38bdf8', ['min'], ['U6', 'U4'],
+        'Гострий 70 мкс перенос з U6 пін 6 → діод D3 (1N4148) → вузол MIN_CLK (U4 пін 1).');
+      w += wire('MIN_CLK', 'M 550,475 L 580,475 M 580,475 L 580,492 M 580,512 L 580,524 M 580,475 L 650,475 L 650,457 L 700,457', false, '#c084fc', ['min'], ['U6', 'U4'],
+        'MIN_CLK (після 1N4148 D1+D3 + підтяжка 10 кОм на GND) → U4 CD4518BE #2 пін 1 (1CLK). Працює в будь-яку секунду!');
+
+      // BTN_HR -> U6 pin 3 -> pin 4 -> D2 -> HR_CLK
+      w += wire('BTN_HR_RC', 'M 90,665 L 155,665 M 185,665 L 255,665', true, '#fbbf24', ['hr'], ['U6'],
+        'Кнопка «Год»: R_pu=10 кОм на +5V, кнопка на GND, R=10 кОм + C=1 мкФ на GND → U6 SN74HC14N пін 3 (2A).');
+      w += wire('BTN_HR_RC', 'M 118,665 L 118,635 M 215,665 L 215,685 M 215,691 L 215,710', false, '#f59e0b', ['hr'], ['U6'],
+        'RC-антибрязкіт кнопки «Год» (10к/10к/1мкФ, τ=10 мс).');
+      w += wire('BTN_HR_PULSE', 'M 440,665 L 480,665 M 491,665 L 550,665 L 550,685', false, '#fbbf24', ['hr'], ['U6', 'U5'],
+        'Чистий імпульс кнопки «Год» (U6 пін 4) → діод D2 (1N4148) → вузол HR_CLK (U5 пін 1).');
+
+      // Min_tens.QC -> RC diff -> U6 pin 9 -> pin 8 -> D4 -> HR_CLK
+      w += wire('MIN_CARRY_RAW', 'M 900,665 L 924,665 L 924,771 L 125,771 L 125,745 L 160,745 M 166,745 L 255,745 M 228,745 L 228,725', c.d.minT.bits[2] === 1, '#c084fc', ['min', 'hr'], ['U4', 'U6'],
+        'Перенос Хв→Год: U4 пін 13 (Min_tens.QC) → 10 нФ + 10 кОм на +5V + діод 1N4148 на +5V → U6 пін 9. При спаді 59→00 дає імпульс 70 мкс!');
+      w += wire('MIN_CARRY_PULSE', 'M 440,745 L 480,745 M 491,745 L 550,745 L 550,685', false, '#c084fc', ['hr'], ['U6', 'U5'],
+        'Гострий 70 мкс перенос з U6 пін 8 → діод D4 (1N4148) → вузол HR_CLK (U5 пін 1).');
+      w += wire('HR_CLK', 'M 550,685 L 580,685 M 580,685 L 580,702 M 580,722 L 580,734 M 580,685 L 650,685 L 650,822 L 700,822', false, '#fbbf24', ['hr'], ['U6', 'U5'],
+        'HR_CLK (після 1N4148 D2+D4 + підтяжка 10 кОм на GND) → U5 CD4518BE #3 пін 1 (1CLK).');
+
+      // Colon LEDs from U6 pins 10, 12
+      w += wire('COLON_LED1', 'M 440,860 L 470,860 M 496,860 L 530,860 M 552,860 L 575,860', state.colonOn === 1, '#ef4444', ['disp'], ['U6'],
+        `Двокрапка LED1: U6 SN74HC14N пін 10 (5Y) → 330 Ом → LED_COL1 → GND (${state.colonOn ? 'ГОРИТЬ' : 'ВИМК'}).`);
+      w += wire('COLON_LED2', 'M 440,930 L 470,930 M 496,930 L 530,930 M 552,930 L 575,930', state.colonOn === 1, '#ef4444', ['disp'], ['U6'],
+        `Двокрапка LED2: U6 SN74HC14N пін 12 (6Y) → 330 Ом → LED_COL2 → GND (${state.colonOn ? 'ГОРИТЬ' : 'ВИМК'}).`);
+
+      // ================================================================
+      // 3. COUNTERS U3, U4, U5 (CD4518) INTERNAL CASCADES & RESET LOGIC (U7)
+      // ================================================================
+      const cntBases = [
+        { id: 'U3', y0: 50,  grp: 'sec', col: '#38bdf8', d1: c.d.secO, d2: c.d.secT, name: 'Сек' },
+        { id: 'U4', y0: 415, grp: 'min', col: '#c084fc', d1: c.d.minO, d2: c.d.minT, name: 'Хв'  },
+        { id: 'U5', y0: 780, grp: 'hr',  col: '#fbbf24', d1: c.d.hrO,  d2: c.d.hrT,  name: 'Год' }
+      ];
+
+      const stages = cntBases.flatMap((cb, ci) => {
+        const y0 = cb.y0;
+        const s1Ys = [y0 + 42, y0 + 66, y0 + 90, y0 + 114];
+        const s2Ys = [y0 + 202, y0 + 226, y0 + 250, y0 + 274];
+        return [
+          { idx: ci * 2,     icSrc: cb.id, icDec: `U${8 + ci * 2}`, dsp: `DSP${ci * 2}`,     label: `${cb.name.toUpperCase()}. ОД.`,  d: cb.d1, col: cb.col, grp: cb.grp, srcPins: [3, 4, 5, 6],     srcYs: s1Ys },
+          { idx: ci * 2 + 1, icSrc: cb.id, icDec: `U${9 + ci * 2}`, dsp: `DSP${ci * 2 + 1}`, label: `${cb.name.toUpperCase()}. ДЕС.`, d: cb.d2, col: cb.col, grp: cb.grp, srcPins: [11, 12, 13, 14], srcYs: s2Ys }
+        ];
+      });
+
+      cntBases.forEach((cb, ci) => {
+        const y0 = cb.y0;
+        const casY = y0 + 338;
+        const qdY = stages[ci * 2].srcYs[3];
+        w += wire(`${cb.id}_CTRL`, `M 686,${y0 + 70} L 700,${y0 + 70}`, true, '#ef4444', [cb.grp], [cb.id], `${cb.id} пін 2 (1EN) → +5V.`);
+        if (ci < 2) {
+          w += wire(`${cb.id}_CTRL_G`, `M 686,${y0 + 98} L 700,${y0 + 98} M 686,${y0 + 188} L 700,${y0 + 188}`, false, '#64748b', [cb.grp], [cb.id], `${cb.id} піни 7 (1RST) та 9 (2CLK) → GND.`);
+        } else {
+          w += wire(`${cb.id}_CTRL_G`, `M 686,${y0 + 188} L 700,${y0 + 188}`, false, '#64748b', [cb.grp], [cb.id], `${cb.id} пін 9 (2CLK) → GND.`);
+        }
+        w += wire(`${cb.id}_CASCADE`, `M 900,${qdY} L 912,${qdY} L 912,${casY} L 672,${casY} L 672,${y0 + 216} L 700,${y0 + 216}`, cb.d1.bits[3] === 1, cb.col, [cb.grp], [cb.id],
+          `${cb.name}.од QD (пін 6) → ${cb.name}.дес 2EN (пін 10). На спаді 9→0 десятки додають +1.`);
+      });
+
+      // Reset taps to U7 (CD4081BE)
+      w += wire('R_SEC_QB', `M 900,${stages[1].srcYs[1]} L 986,${stages[1].srcYs[1]} L 986,280 L 1025,280`, c.d.secT.bits[1] === 1, '#38bdf8', ['sec'], ['U3', 'U7'],
+        'Сек.дес QB (U3 пін 12) → U7 CD4081BE пін 1 (детектор 6).');
+      w += wire('R_SEC_QC', `M 900,${stages[1].srcYs[2]} L 976,${stages[1].srcYs[2]} L 976,308 L 1025,308`, c.d.secT.bits[2] === 1, '#38bdf8', ['sec'], ['U3', 'U7'],
+        'Сек.дес QC (U3 пін 13) → U7 CD4081BE пін 2 (детектор 6).');
+      w += wire('R_SEC_OUT', 'M 1220,294 L 1236,294 L 1236,397 L 680,397 L 680,294 L 700,294', false, '#f43f5e', ['sec'], ['U7', 'U3'],
+        'R_sec = QB·QC (U7 пін 3) → U3 пін 15 (2RST). Миттєво скидає десятки секунд на 6→0.');
+
+      w += wire('R_MIN_QB', `M 900,${stages[3].srcYs[1]} L 986,${stages[3].srcYs[1]} L 986,430 L 1025,430`, c.d.minT.bits[1] === 1, '#c084fc', ['min'], ['U4', 'U7'],
+        'Хв.дес QB (U4 пін 12) → U7 CD4081BE пін 5 (детектор 6).');
+      w += wire('R_MIN_QC', `M 900,${stages[3].srcYs[2]} L 976,${stages[3].srcYs[2]} L 976,458 L 1025,458`, c.d.minT.bits[2] === 1, '#c084fc', ['min'], ['U4', 'U7'],
+        'Хв.дес QC (U4 пін 13) → U7 CD4081BE пін 6 (детектор 6).');
+      w += wire('R_MIN_OUT', 'M 1220,444 L 1248,444 L 1248,762 L 680,762 L 680,659 L 700,659', false, '#f43f5e', ['min'], ['U7', 'U4'],
+        'R_min = QB·QC (U7 пін 4) → U4 пін 15 (2RST). Скидає десятки хвилин на 6→0.');
+
+      w += wire('R_HR_QB', `M 900,${stages[5].srcYs[1]} L 996,${stages[5].srcYs[1]} L 996,580 L 1025,580`, c.d.hrT.bits[1] === 1, '#fbbf24', ['hr'], ['U5', 'U7'],
+        'Год.дес QB «2» (U5 пін 12) → U7 CD4081BE пін 8 (детектор 24).');
+      w += wire('R_HR_QC', `M 900,${stages[4].srcYs[2]} L 966,${stages[4].srcYs[2]} L 966,608 L 1025,608`, c.d.hrO.bits[2] === 1, '#fbbf24', ['hr'], ['U5', 'U7'],
+        'Год.од QC «4» (U5 пін 5) → U7 CD4081BE пін 9 (детектор 24).');
+      w += wire('R_HR_OUT', 'M 1220,594 L 1260,594 L 1260,1127 L 664,1127 L 664,878 L 700,878 M 664,1024 L 700,1024', false, '#f43f5e', ['hr'], ['U7', 'U5'],
+        'R_hr = HrT.QB · HrO.QC (U7 пін 10) → обидва скиди U5: пін 7 (1RST) та пін 15 (2RST). Скидає 24→00!');
+
+      // ================================================================
+      // 4. BCD WIRES (24 LINES): U3/U4/U5 -> U8..U13 (CD4511) + DISPLAYS
+      // ================================================================
+
+      stages.forEach(st => {
+        const decY = 45 + st.idx * 185;
+        const dstYs = [decY + 34, decY + 56, decY + 78, decY + 100]; // A(7), B(1), C(2), D(6)
+        const cdPins = [7, 1, 2, 6];
+
+        for (let b = 0; b < 4; b++) {
+          const laneX = 1278 + st.idx * 14 + b * 3.2;
+          const sy = st.srcYs[b];
+          const dy = dstYs[b];
+          const path = `M 900,${sy} L ${laneX},${sy} L ${laneX},${dy} L 1360,${dy}`;
+          w += wire(`BCD_${st.idx}_${b}`, path, st.d.bits[b] === 1, st.col, [st.grp, 'disp'], [st.icSrc, st.icDec],
+            `${st.label} біт ${'ABCD'[b]}: ${st.icSrc} пін ${st.srcPins[b]} → ${st.icDec} CD4511 пін ${cdPins[b]} (${st.d.bits[b]}).`);
+        }
+
+        // CD4511 control pins: 3,4 (+5V), 5 (GND)
+        w += wire(`${st.icDec}_CTRL`, `M 1344,${decY + 124} L 1360,${decY + 124}`, true, '#ef4444', ['disp'], [st.icDec], `${st.icDec} піни 3 (/LT) та 4 (/BI) → +5V.`);
+        w += wire(`${st.icDec}_LE`, `M 1344,${decY + 146} L 1360,${decY + 146}`, false, '#64748b', ['disp'], [st.icDec], `${st.icDec} пін 5 (LE) → GND (режим прямого відображення).`);
+
+        // 7 segment wires through 330 Ohm resistors
+        CD4511_SEG_PINS.forEach((sm, k) => {
+          const sy = decY + 26 + k * 20;
+          const lit = st.d.segs[sm.idx] === 1;
+          const dsPin = dispInfo.pins[sm.name];
+          w += wire(`SEG_${st.idx}_${sm.name}`, `M 1548,${sy} L 1595,${sy} M 1621,${sy} L 1695,${sy}`, lit, '#ef4444', ['disp'], [st.icDec, st.dsp],
+            `${st.label} сегм. ${sm.name}: ${st.icDec} пін ${sm.cd} → 330 Ом → ${state.dispType} пін ${dsPin} (${lit ? 'ГОРИТЬ' : 'ВИМК'}).`);
+        });
+      });
+
+      // ================================================================
+      // 5. TAP CORRIDOR TO +1 ALARM (U14..U17) AND +1 74HC165 (U18..U20)
+      // ================================================================
+      // Each of the 24 BCD lines drops cleanly into the corridor at y = 1138..1222
+      const busTapX = {};
+      stages.forEach(st => {
+        for (let b = 0; b < 4; b++) {
+          const key = `${st.idx}_${b}`;
+          const tx = 934 + st.idx * 5 + b * 1.2; // just right of U3..U5 before CD4081
+          const sy = st.srcYs[b];
+          busTapX[key] = { tx, sy, val: st.d.bits[b], col: st.col, src: `${st.icSrc} пін ${st.srcPins[b]}` };
+        }
+      });
+
+      // Map 13 alarm bits to their source stage & bit
+      const ALM_SRC_MAP = [
+        [5, 1], [5, 0], [4, 3], [4, 2], [4, 1], [4, 0],
+        [3, 2], [3, 1], [3, 0], [2, 3], [2, 2], [2, 1], [2, 0]
+      ];
+
+      // Draw Alarm DIPs + wires -> 4x 74HC86 -> 13x 1N4148 -> U17 inverter -> U7 Gate 4 -> 2N2222 -> Buzzer
+      const xorBoxY = [1255, 1455, 1655, 1855];
+      ALARM_BIT_DEFS.forEach((ab, i) => {
+        const boxIdx = Math.floor(i / 4);
+        const gateIdx = i % 4;
+        const gy = xorBoxY[boxIdx] + 44 + gateIdx * 32;
+        const [stIdx, bIdx] = ALM_SRC_MAP[i];
+        const tap = busTapX[`${stIdx}_${bIdx}`];
+        const corrY = 1138 + i * 4.5;
+        const dropX = 270 + i * 4.5;
+
+        // Clock bit tap down to XOR inA
+        w += wire(`ALM_CLK_${i}`, `M ${tap.tx},${tap.sy} L ${tap.tx},${corrY} L ${dropX},${corrY} L ${dropX},${gy - 6} L 340,${gy - 6}`,
+          c.clockAlmBits[i] === 1, tap.col, ['alarm'], [stages[stIdx].icSrc, `U${14 + boxIdx}`],
+          `Будильник вхід (${ab.label}): ${ab.src} → ${ab.ic} пін ${ab.inA} (зараз ${c.clockAlmBits[i]}).`);
+
+        // DIP switch -> XOR inB
+        w += wire(`ALM_DIP_${i}`, `M 165,${gy + 6} L 340,${gy + 6}`, c.dipBits[i] === 1, '#f59e0b', ['alarm'], [`U${14 + boxIdx}`],
+          `DIP будильника ${ab.label}: перемикач (+5V / 10 кОм на GND) → ${ab.ic} пін ${ab.inB} (зараз ${c.dipBits[i]}).`);
+
+        // XOR output -> 1N4148 diode -> MISMATCH bus (x=685)
+        const xorHigh = c.xorOuts[i] === 1;
+        w += wire(`ALM_XOR_${i}`, `M 540,${gy} L 595,${gy} M 617,${gy} L 685,${gy}`, xorHigh, '#fb7185', ['alarm'], [`U${14 + boxIdx}`],
+          `Порівняння ${ab.label}: ${ab.ic} пін ${ab.out} → 1N4148 → шина MISMATCH (${xorHigh ? 'РОЗБІЖНІСТЬ = 1' : 'ЗБІГ = 0'}).`);
+      });
+
+      // MISMATCH vertical bus -> pull-down 10k -> U17 Gate 2 (pin 4, pin 5=+5V -> pin 6)
+      w += wire('ALM_MISMATCH', 'M 685,1299 L 685,1931',
+        c.mismatch === 1, '#fb7185', ['alarm'], ['U17'],
+        `Шина MISMATCH (діодне АБО 13×1N4148 + 10 кОм на GND): ${c.mismatch ? '1 (хоча б 1 біт не збігся)' : '0 (УСІ 13 БІТІВ ЗБІГЛИСЯ!)'}.`);
+      // Pull-down resistor branch on MISMATCH
+      w += wire('ALM_MISMATCH_PD', 'M 685,1931 L 685,1965', false, '#64748b', ['alarm'], ['U17'], 'Підтяжка 10 кОм на GND для діодної шини MISMATCH.');
+
+      w += wire('ALM_INV_IN', 'M 685,1931 L 710,1931 L 710,2035 L 308,2035 L 308,1925 L 340,1925', c.mismatch === 1, '#fb7185', ['alarm'], ['U17'],
+        'MISMATCH → U17 SN74HC86N пін 4 (2A); пін 5 (2B) на +5V (інвертор: пін 6 = ~MISMATCH).');
+      w += wire('ALM_INV_VCC', 'M 326,1937 L 340,1937', true, '#ef4444', ['alarm'], ['U17'], 'U17 пін 5 (2B) → +5V (режим інвертора).');
+      w += wire('ALM_MATCH', 'M 540,1931 L 560,1931 L 560,2018 L 1005,2018 L 1005,720 L 1025,720', c.almMatch === 1, '#4ade80', ['alarm'], ['U17', 'U7'],
+        `ALM_MATCH (U17 пін 6) → U7 CD4081BE пін 12. Дорівнює 1 ЛИШЕ коли години й хвилини збіглися з DIP!`);
+      w += wire('ALM_SW_WIRE', 'M 860,1780 L 970,1780 L 970,748 L 1025,748', state.almEnabled, '#22c55e', ['alarm'], ['U7'],
+        `Перемикач SW_ALM (+5V / 10 кОм GND) → U7 CD4081BE пін 13 (дозвіл пищалки).`);
+      w += wire('ALM_BUZZ_DRV', 'M 1220,734 L 1238,734 L 1238,1580 L 820,1580 L 820,1640 L 845,1640 M 873,1640 L 910,1640', c.buzzerOn, '#ef4444', ['alarm'], ['U7'],
+        `Сигнал з U7 пін 11 (ALM_MATCH · SW_ALM) → 2.2 кОм → база 2N2222 → пищалка 5V (+ зворотній діод 1N4148) + LED_ALM.`);
+
+      // ================================================================
+      // 6. +1 ARDUINO SPI: 24 BCD WIRES -> 3× SN74HC165N (U18..U20) -> ARDUINO -> TFT
+      // ================================================================
+      const srMapping = [
+        { ic: 'U18', y0: 1255, hiStage: 5, loStage: 4, title: 'Години' },
+        { ic: 'U19', y0: 1515, hiStage: 3, loStage: 2, title: 'Хвилини' },
+        { ic: 'U20', y0: 1775, hiStage: 1, loStage: 0, title: 'Секунди' }
+      ];
+
+      srMapping.forEach((sr, sIdx) => {
+        const allInputs = [
+          { stIdx: sr.hiStage, b: 3, pin: 6, lbl: 'H' },
+          { stIdx: sr.hiStage, b: 2, pin: 5, lbl: 'G' },
+          { stIdx: sr.hiStage, b: 1, pin: 4, lbl: 'F' },
+          { stIdx: sr.hiStage, b: 0, pin: 3, lbl: 'E' },
+          { stIdx: sr.loStage, b: 3, pin: 14, lbl: 'D' },
+          { stIdx: sr.loStage, b: 2, pin: 13, lbl: 'C' },
+          { stIdx: sr.loStage, b: 1, pin: 12, lbl: 'B' },
+          { stIdx: sr.loStage, b: 0, pin: 11, lbl: 'A' }
+        ];
+        allInputs.forEach((inp, k) => {
+          const tap = busTapX[`${inp.stIdx}_${inp.b}`];
+          const corrY = 1138 + (sIdx * 8 + k) * 3.3;
+          const dropX = 1285 + (sIdx * 8 + k) * 2.8;
+          const py = sr.y0 + 34 + k * 21;
+          w += wire(`SR_IN_${sr.ic}_${inp.lbl}`, `M ${tap.tx},${tap.sy} L ${tap.tx},${corrY} L ${dropX},${corrY} L ${dropX},${py} L 1360,${py}`,
+            tap.val === 1, '#f472b6', ['arduino'], [stages[inp.stIdx].icSrc, sr.ic],
+            `SPI біт: ${tap.src} → ${sr.ic} SN74HC165N пін ${inp.pin} (${inp.lbl}, зараз ${tap.val}).`);
+        });
+      });
+
+      // Daisy chain QH (pin 9) -> SER (pin 10) -> Arduino D12 (MISO)
+      w += wire('SR_SER_U18', 'M 1344,1462 L 1360,1462', false, '#64748b', ['arduino'], ['U18'], 'U18 SN74HC165N (#1) пін 10 (SER) → GND (кінець ланцюга).');
+      w += wire('SR_CHAIN_12', 'M 1584,1310 L 1602,1310 L 1602,1495 L 1340,1495 L 1340,1722 L 1360,1722', true, '#f472b6', ['arduino'], ['U18', 'U19'],
+        'Каскад: U18 (#1 Години) пін 9 (QH) → U19 (#2 Хвилини) пін 10 (SER).');
+      w += wire('SR_CHAIN_23', 'M 1584,1570 L 1602,1570 L 1602,1755 L 1340,1755 L 1340,1982 L 1360,1982', true, '#f472b6', ['arduino'], ['U19', 'U20'],
+        'Каскад: U19 (#2 Хвилини) пін 9 (QH) → U20 (#3 Секунди) пін 10 (SER).');
+      w += wire('SPI_MISO', 'M 1584,1830 L 1654,1830 L 1654,1455 L 1715,1455', true, '#f472b6', ['arduino'], ['U20', 'ARD'],
+        'MISO: U20 (#3 Секунди) пін 9 (QH) → Arduino D12 (MISO). Читає 3 байти підряд: Сек → Хв → Год.');
+
+      // Shared SH/~LD (D8) and CLK (D13)
+      w += wire('SPI_LATCH', 'M 1715,1525 L 1624,1525 L 1624,1350 L 1584,1350 M 1624,1610 L 1584,1610 M 1624,1870 L 1584,1870', true, '#38bdf8', ['arduino'], ['ARD', 'U18', 'U19', 'U20'],
+        'SH/~LD (защіпка 24 бітів): Arduino D8 → пін 1 усіх трьох SN74HC165N одночасно.');
+      w += wire('SPI_SCK', 'M 1715,1420 L 1638,1420 L 1638,1390 L 1584,1390 M 1638,1650 L 1584,1650 M 1638,1910 L 1584,1910 M 1950,1420 L 1972,1420 M 1998,1420 L 2022,1420', true, '#22c55e', ['arduino'], ['ARD', 'U18', 'U19', 'U20', 'TFT'],
+        'SPI SCK (тактова шина): Arduino D13 → пін 2 (CLK) усіх трьох 74HC165N та через 1 кОм на вхід SCK дисплея TFT ST7735.');
+
+      // Arduino -> 1k resistors -> TFT ST7735 lines
+      w += wire('TFT_MOSI', 'M 1950,1455 L 1972,1455 M 1998,1455 L 2022,1455', true, '#38bdf8', ['arduino'], ['ARD', 'TFT'], 'SPI MOSI: Arduino D11 → 1 кОм → TFT ST7735 SDA.');
+      w += wire('TFT_CS',   'M 1950,1490 L 1972,1490 M 1998,1490 L 2022,1490', true, '#fbbf24', ['arduino'], ['ARD', 'TFT'], 'TFT CS: Arduino D10 → 1 кОм → TFT ST7735 CS.');
+      w += wire('TFT_DC',   'M 1950,1525 L 1972,1525 M 1998,1525 L 2022,1525', true, '#c084fc', ['arduino'], ['ARD', 'TFT'], 'TFT DC/A0: Arduino D9 → 1 кОм → TFT ST7735 A0.');
+      w += wire('TFT_RST',  'M 1950,1560 L 1972,1560 M 1998,1560 L 2022,1560', true, '#f43f5e', ['arduino'], ['ARD', 'TFT'], 'TFT RST: Arduino D7 → 1 кОм → TFT ST7735 RESET.');
+
+      // ================================================================
+      // DRAW ALL PHYSICAL COMPONENTS OVER WIRES
+      // ================================================================
+
+      // Crystal + Generator Passive Parts
+      p += `<g>
+        <rect x="14" y="96" width="44" height="44" rx="5" fill="#1e293b" stroke="#22c55e" stroke-width="1.6"/>
+        <text x="36" y="114" text-anchor="middle" font-size="9" font-family="monospace" font-weight="800" fill="#4ade80">32768</text>
+        <text x="36" y="128" text-anchor="middle" font-size="8.2" font-family="monospace" fill="#cbd5e1">Гц</text>
+        ${resH(102, 100, '10M', 26)}
+        ${resH(102, 165, '100k', 26)}
+        ${capV(42, 158, '22p')}
+        ${capV(88, 180, '22p')}
+        ${gndSym(42, 196)}
+        ${gndSym(88, 204)}
+        ${gndSym(135, 248)}
+      </g>`;
+
+      // U1 CD4060BE
+      p += icGroup('U1', `
+        <rect x="165" y="50" width="140" height="260" rx="8" fill="#bfdbfe" stroke="#1d4ed8" stroke-width="2.2"/>
+        <text x="235" y="72" text-anchor="middle" font-size="13" font-family="monospace" font-weight="800" fill="#0f172a">U1 · CD4060BE</text>
+        <text x="235" y="86" text-anchor="middle" font-size="8.4" font-family="monospace" font-weight="700" fill="#1e3a8a">÷16384 · 16=+5V, 8=GND</text>
+        <text x="235" y="158" text-anchor="middle" font-size="9.5" font-family="monospace" font-weight="800" fill="#1e40af">Кварц 32768 Гц</text>
+        <text x="235" y="172" text-anchor="middle" font-size="8.5" font-family="monospace" fill="#1d4ed8">+ 0.1 мкФ (16–8)</text>
+        ${pinBadge(165, 100, 11, 'CLK_I', 'left', '#86efac')}
+        ${pinBadge(165, 165, 10, 'CLK_O', 'left', '#86efac')}
+        ${pinBadge(165, 230, 12, 'RST(0)', 'left', '#cbd5e1')}
+        ${pinBadge(305, 110, 3, 'Q14 (2 Гц)', 'right', '#4ade80')}
+        ${pinBadge(305, 210, 5, 'Q5 (1024 Гц)', 'right', state.fastTest ? '#fbbf24' : '#fde68a')}
+      `);
+
+      // U2 CD4013BE
+      p += icGroup('U2', `
+        <rect x="375" y="50" width="140" height="260" rx="8" fill="#bbf7d0" stroke="#15803d" stroke-width="2.2"/>
+        <text x="445" y="72" text-anchor="middle" font-size="13" font-family="monospace" font-weight="800" fill="#0f172a">U2 · CD4013BE</text>
+        <text x="445" y="86" text-anchor="middle" font-size="8.4" font-family="monospace" font-weight="700" fill="#166534">÷2 → 1 Гц · 14=+5V, 7=GND</text>
+        ${gndSym(342, 282)}
+        ${pinBadge(375, 110, 3, 'CLK1', 'left', '#86efac')}
+        ${pinBadge(375, 148, 5, 'D1', 'left', '#86efac')}
+        ${pinBadge(375, 185, '4,6', 'R1,S1', 'left', '#cbd5e1')}
+        ${pinBadge(375, 265, '8..11', 'FF2=0', 'left', '#cbd5e1')}
+        ${pinBadge(515, 100, 1, 'Q1 (1 Гц)', 'right', '#4ade80')}
+        ${pinBadge(515, 148, 2, '~Q1', 'right', '#86efac')}
+      `);
+
+      // SW_TEST (1 Hz vs 1 kHz)
+      p += `<g class="clickable" id="svg-sw-test">
+        <rect x="560" y="76" width="82" height="80" rx="7" fill="${state.fastTest ? '#78350f' : '#14532d'}" stroke="${state.fastTest ? '#f59e0b' : '#22c55e'}" stroke-width="2"/>
+        <text x="601" y="96" text-anchor="middle" font-size="9.5" font-family="monospace" font-weight="800" fill="#f8fafc">SW_TEST</text>
+        <text x="601" y="114" text-anchor="middle" font-size="10" font-family="monospace" font-weight="800" fill="${state.fastTest ? '#fcd34d' : '#86efac'}">${state.fastTest ? '1 кГц (Q5)' : '1 Гц (Q1)'}</text>
+        <text x="601" y="134" text-anchor="middle" font-size="8.5" font-family="monospace" fill="#cbd5e1">клік: тест п.7</text>
+      </g>`;
+
+      // Buttons BTN_MIN, BTN_HR + Debounce R/C
+      p += `<g class="clickable" id="svg-btn-min">
+        <rect x="20" y="434" width="70" height="42" rx="6" fill="#4c1d95" stroke="#c084fc" stroke-width="2"/>
+        <text x="55" y="453" text-anchor="middle" font-size="11" font-family="monospace" font-weight="800" fill="#f8fafc">«Хв»</text>
+        <text x="55" y="467" text-anchor="middle" font-size="8.5" font-family="monospace" fill="#e9d5ff">клік +1хв</text>
+      </g>`;
+      p += vccSym(118, 425) + resH(155, 455, '10k', 28) + capV(215, 475, '1µF') + gndSym(215, 500) + resV(118, 430, '10k');
+
+      p += `<g class="clickable" id="svg-btn-hr">
+        <rect x="20" y="644" width="70" height="42" rx="6" fill="#78350f" stroke="#fbbf24" stroke-width="2"/>
+        <text x="55" y="663" text-anchor="middle" font-size="11" font-family="monospace" font-weight="800" fill="#f8fafc">«Год»</text>
+        <text x="55" y="677" text-anchor="middle" font-size="8.5" font-family="monospace" fill="#fde68a">клік +1год</text>
+      </g>`;
+      p += vccSym(118, 635) + resH(155, 665, '10k', 28) + capV(215, 685, '1µF') + gndSym(215, 710) + resV(118, 640, '10k');
+
+      // Carry RC differentiators (10nF + 10k + 1N4148 clamp to +5V)
+      [540, 745].forEach(ry => {
+        p += capH(160, ry, '10nF');
+        p += vccSym(205, ry - 20) + resV(205, ry - 20, '10k');
+        p += vccSym(228, ry - 20) + `<polygon points="223,${ry - 9} 233,${ry - 9} 228,${ry - 18}" fill="#fbbf24" stroke="#0f172a" stroke-width="0.9"/><line x1="223" y1="${ry - 18}" x2="233" y2="${ry - 18}" stroke="#f8fafc" stroke-width="1.6"/>`;
+      });
+
+      // U6 SN74HC14N
+      p += icGroup('U6', `
+        <rect x="275" y="390" width="145" height="600" rx="8" fill="#e9d5ff" stroke="#7e22ce" stroke-width="2.2"/>
+        <text x="347" y="412" text-anchor="middle" font-size="12.5" font-family="monospace" font-weight="800" fill="#0f172a">U6 · SN74HC14N</text>
+        <text x="347" y="426" text-anchor="middle" font-size="8.3" font-family="monospace" font-weight="700" fill="#581c87">6×Шмітт · 14=+5V, 7=GND</text>
+        ${pinBadge(275, 455, 1, '1A (Хв)', 'left', '#d8b4fe')}
+        ${pinBadge(420, 455, 2, '1Y', 'right', '#d8b4fe')}
+        ${pinBadge(275, 540, 5, '3A (Сек.QC)', 'left', '#bae6fd')}
+        ${pinBadge(420, 540, 6, '3Y', 'right', '#bae6fd')}
+        ${pinBadge(275, 665, 3, '2A (Год)', 'left', '#fde68a')}
+        ${pinBadge(420, 665, 4, '2Y', 'right', '#fde68a')}
+        ${pinBadge(275, 745, 9, '4A (Хв.QC)', 'left', '#d8b4fe')}
+        ${pinBadge(420, 745, 8, '4Y', 'right', '#d8b4fe')}
+        ${pinBadge(275, 860, 11, '5A (1Гц)', 'left', '#86efac')}
+        ${pinBadge(420, 860, 10, '5Y', 'right', '#fca5a5')}
+        ${pinBadge(275, 930, 13, '6A (1Гц)', 'left', '#86efac')}
+        ${pinBadge(420, 930, 12, '6Y', 'right', '#fca5a5')}
+      `);
+
+      // Diode-OR 1N4148s + 10k pull-downs + Colon LEDs
+      p += diodeRight(480, 455, 'D1 1N4148') + diodeRight(480, 540, 'D3 1N4148') + resV(580, 492, '10k') + gndSym(580, 524);
+      p += diodeRight(480, 665, 'D2 1N4148') + diodeRight(480, 745, 'D4 1N4148') + resV(580, 702, '10k') + gndSym(580, 734);
+
+      [860, 930].forEach((ly, k) => {
+        p += resH(470, ly, '330Ω', 26);
+        const lit = state.colonOn === 1;
+        if (lit) p += `<circle cx="541" cy="${ly}" r="16" fill="#ef4444" opacity="0.32"/>`;
+        p += `<circle cx="541" cy="${ly}" r="10" fill="${lit ? '#ef4444' : '#334155'}" stroke="#e2e8f0" stroke-width="1.5"/>`;
+        p += `<text x="541" y="${ly - 13}" text-anchor="middle" font-size="8.2" font-family="monospace" font-weight="700" fill="#cbd5e1">COL${k + 1}</text>`;
+        p += gndSym(575, ly);
+      });
+
+      // U3, U4, U5 CD4518BE
+      cntBases.forEach((cb, ci) => {
+        const y0 = cb.y0;
+        const st1 = stages[ci * 2], st2 = stages[ci * 2 + 1];
+        p += vccSym(686, y0 + 70);
+        if (ci < 2) p += gndSym(686, y0 + 98);
+        p += gndSym(686, y0 + 188);
+        p += icGroup(cb.id, `
+          <rect x="720" y="${y0}" width="160" height="330" rx="8" fill="#dbeafe" stroke="#1e40af" stroke-width="2.2"/>
+          <text x="800" y="${y0 + 21}" text-anchor="middle" font-size="12.5" font-family="monospace" font-weight="800" fill="#0f172a">${cb.id} · CD4518BE</text>
+          <text x="800" y="${y0 + 35}" text-anchor="middle" font-size="8.2" font-family="monospace" font-weight="700" fill="#1e3a8a">${cb.name} · 16=+5V, 8=GND</text>
+          <line x1="728" y1="${y0 + 150}" x2="872" y2="${y0 + 150}" stroke="#1e40af" stroke-width="1.3" stroke-dasharray="4,3"/>
+          <text x="800" y="${y0 + 141}" text-anchor="middle" font-size="9.5" font-family="monospace" font-weight="800" fill="#0f172a">Од = ${cb.d1.val} (${bitsStr(cb.d1.bits)})</text>
+          <text x="800" y="${y0 + 168}" text-anchor="middle" font-size="9.5" font-family="monospace" font-weight="800" fill="#0f172a">Дес = ${cb.d2.val} (${bitsStr(cb.d2.bits)})</text>
+          ${pinBadge(720, y0 + 42,  1, '1CLK', 'left', '#86efac')}
+          ${pinBadge(720, y0 + 70,  2, '1EN(+5)', 'left', '#fecaca')}
+          ${pinBadge(720, y0 + 98,  7, ci === 2 ? '1RST' : '1RST(0)', 'left', ci === 2 ? '#fecdd3' : '#cbd5e1')}
+          ${pinBadge(720, y0 + 188, 9, '2CLK(0)', 'left', '#cbd5e1')}
+          ${pinBadge(720, y0 + 216, 10, '2EN↓', 'left', '#bae6fd')}
+          ${pinBadge(720, y0 + 244, 15, '2RST', 'left', '#fecdd3')}
+          ${st1.srcPins.map((pin, b) => pinBadge(880, st1.srcYs[b], pin, `1Q${'ABCD'[b]}`, 'right', cb.d1.bits[b] ? cb.col : '#e2e8f0')).join('')}
+          ${st2.srcPins.map((pin, b) => pinBadge(880, st2.srcYs[b], pin, `2Q${'ABCD'[b]}`, 'right', cb.d2.bits[b] ? cb.col : '#e2e8f0')).join('')}
+        `);
+      });
+
+      // U7 CD4081BE
+      p += icGroup('U7', `
+        <rect x="1045" y="230" width="155" height="555" rx="8" fill="#fef08a" stroke="#a16207" stroke-width="2.2"/>
+        <text x="1122" y="252" text-anchor="middle" font-size="12.5" font-family="monospace" font-weight="800" fill="#0f172a">U7 · CD4081BE</text>
+        <text x="1122" y="266" text-anchor="middle" font-size="8.2" font-family="monospace" font-weight="700" fill="#854d0e">4×AND · 14=+5V, 7=GND</text>
+        ${pinBadge(1045, 280, 1, '1A (Сек.QB)', 'left', c.d.secT.bits[1] ? '#bae6fd' : '#e2e8f0')}
+        ${pinBadge(1045, 308, 2, '1B (Сек.QC)', 'left', c.d.secT.bits[2] ? '#bae6fd' : '#e2e8f0')}
+        ${pinBadge(1200, 294, 3, '1Y→R_sec', 'right', '#fecdd3')}
+        ${pinBadge(1045, 430, 5, '2A (Хв.QB)', 'left', c.d.minT.bits[1] ? '#d8b4fe' : '#e2e8f0')}
+        ${pinBadge(1045, 458, 6, '2B (Хв.QC)', 'left', c.d.minT.bits[2] ? '#d8b4fe' : '#e2e8f0')}
+        ${pinBadge(1200, 444, 4, '2Y→R_min', 'right', '#fecdd3')}
+        ${pinBadge(1045, 580, 8, '3A (Гд.QB)', 'left', c.d.hrT.bits[1] ? '#fde68a' : '#e2e8f0')}
+        ${pinBadge(1045, 608, 9, '3B (Го.QC)', 'left', c.d.hrO.bits[2] ? '#fde68a' : '#e2e8f0')}
+        ${pinBadge(1200, 594, 10, '3Y→R_hr', 'right', '#fecdd3')}
+        <line x1="1055" y1="680" x2="1190" y2="680" stroke="#a16207" stroke-width="1.2" stroke-dasharray="4,3"/>
+        <text x="1122" y="698" text-anchor="middle" font-size="8.4" font-family="monospace" font-weight="800" fill="#854d0e">Вент.4 (+1 Будильник)</text>
+        ${pinBadge(1045, 720, 12, '4A (ЗБІГ)', 'left', c.almMatch ? '#4ade80' : '#e2e8f0')}
+        ${pinBadge(1045, 748, 13, '4B (SW_ALM)', 'left', state.almEnabled ? '#86efac' : '#e2e8f0')}
+        ${pinBadge(1200, 734, 11, `4Y=${c.buzzerOn ? 1 : 0}`, 'right', c.buzzerOn ? '#f87171' : '#e2e8f0')}
+      `);
+
+      // U8..U13 (CD4511BE) + 42x 330R + 6x 7-Segment Displays
+      stages.forEach(st => {
+        const decY = 45 + st.idx * 185;
+        p += vccSym(1344, decY + 124) + gndSym(1344, decY + 146);
+        p += icGroup(st.icDec, `
+          <rect x="1380" y="${decY}" width="148" height="166" rx="7" fill="#a7f3d0" stroke="#047857" stroke-width="2"/>
+          <text x="1454" y="${decY + 17}" text-anchor="middle" font-size="11.2" font-family="monospace" font-weight="800" fill="#0f172a">${st.icDec} · CD4511</text>
+          <text x="1454" y="${decY + 29}" text-anchor="middle" font-size="7.8" font-family="monospace" font-weight="700" fill="#065f46">${st.label} · 16=+5, 8=0</text>
+          ${pinBadge(1380, decY + 34, 7, 'A', 'left', st.d.bits[0] ? st.col : '#e2e8f0')}
+          ${pinBadge(1380, decY + 56, 1, 'B', 'left', st.d.bits[1] ? st.col : '#e2e8f0')}
+          ${pinBadge(1380, decY + 78, 2, 'C', 'left', st.d.bits[2] ? st.col : '#e2e8f0')}
+          ${pinBadge(1380, decY + 100, 6, 'D', 'left', st.d.bits[3] ? st.col : '#e2e8f0')}
+          ${pinBadge(1380, decY + 124, '3,4', '/LT,/BI', 'left', '#fecaca')}
+          ${pinBadge(1380, decY + 146, 5, 'LE(0)', 'left', '#cbd5e1')}
+          ${CD4511_SEG_PINS.map((sm, k) => pinBadge(1528, decY + 26 + k * 20, sm.cd, sm.name, 'right', st.d.segs[sm.idx] ? '#fca5a5' : '#e2e8f0')).join('')}
+        `);
+
+        CD4511_SEG_PINS.forEach((sm, k) => {
+          p += resH(1595, decY + 26 + k * 20, '330Ω', 26);
+        });
+
+        p += icGroup(st.dsp, `
+          <rect x="1715" y="${decY}" width="245" height="166" rx="7" fill="#1e293b" stroke="#475569" stroke-width="1.8"/>
+          <text x="1862" y="${decY + 18}" text-anchor="middle" font-size="10.5" font-family="monospace" font-weight="800" fill="#f8fafc">${st.label}</text>
+          <text x="1862" y="${decY + 31}" text-anchor="middle" font-size="7.8" font-family="monospace" fill="#94a3b8">${dispInfo.cathodes}</text>
+          ${draw7Seg(1826, decY + 42, 2.0, st.d.segs)}
+          ${CD4511_SEG_PINS.map((sm, k) => pinBadge(1715, decY + 26 + k * 20, dispInfo.pins[sm.name], sm.name, 'left', st.d.segs[sm.idx] ? '#fca5a5' : '#e2e8f0', st.d.segs[sm.idx] ? '#fca5a5' : '#cbd5e1')).join('')}
+        `);
+      });
+
+      // Right Side Info Panels (Live Clock Front View + Power + Checkpoints)
+      const colDot = state.colonOn ? '#ef4444' : '#334155';
+      p += `<g>
+        <rect x="2000" y="45" width="340" height="170" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.8"/>
+        <text x="2170" y="69" text-anchor="middle" font-size="11.5" font-family="monospace" font-weight="800" fill="#f8fafc">ПЕРЕДНЯ ПАНЕЛЬ ГОДИННИКА (HH:MM:SS)</text>
+        ${draw7Seg(2016, 86, 1.32, c.d.hrT.segs)}
+        ${draw7Seg(2068, 86, 1.32, c.d.hrO.segs)}
+        <circle cx="2124" cy="112" r="4" fill="${colDot}"/>
+        <circle cx="2124" cy="132" r="4" fill="${colDot}"/>
+        ${draw7Seg(2134, 86, 1.32, c.d.minT.segs)}
+        ${draw7Seg(2186, 86, 1.32, c.d.minO.segs)}
+        <circle cx="2242" cy="112" r="4" fill="${colDot}"/>
+        <circle cx="2242" cy="132" r="4" fill="${colDot}"/>
+        ${draw7Seg(2252, 86, 1.32, c.d.secT.segs)}
+        ${draw7Seg(2304, 86, 1.32, c.d.secO.segs)}
+        <text x="2170" y="196" text-anchor="middle" font-size="10.5" font-family="monospace" font-weight="700" fill="#94a3b8">${pad2(state.h)}:${pad2(state.m)}:${pad2(state.s)} · ${state.fastTest ? 'ТЕСТ 1 кГц' : '1 Гц (кварц)'}</text>
+      </g>`;
+
+      p += `<g>
+        <rect x="2000" y="238" width="340" height="310" rx="10" fill="#111827" stroke="#334155" stroke-width="1.6"/>
+        <text x="2020" y="264" font-size="12" font-family="monospace" font-weight="800" fill="#f8fafc">ЖИВЛЕННЯ І ПРАВИЛА ЗБІРКИ</text>
+        <line x1="2020" y1="274" x2="2320" y2="274" stroke="#26334d" stroke-width="1.2"/>
+        <text x="2020" y="295" font-size="10" font-family="monospace" font-weight="700" fill="#fbbf24">20× кераміка 100 нФ (0.1 мкФ):</text>
+        <text x="2020" y="313" font-size="9.5" font-family="monospace" fill="#cbd5e1">Ставити прямо біля VCC/GND кожної ІС!</text>
+        <text x="2020" y="335" font-size="9.5" font-family="monospace" fill="#cbd5e1">• DIP-14 (U2,U6,U7,U14..U17): 14=+5V, 7=GND</text>
+        <text x="2020" y="353" font-size="9.5" font-family="monospace" fill="#cbd5e1">• DIP-16 (U1,U3..5,U8..13,U18..20): 16=+5V, 8=0</text>
+        <text x="2020" y="375" font-size="9.5" font-family="monospace" fill="#fca5a5">• Невикористані входи CD4013 (8..11) і</text>
+        <text x="2020" y="391" font-size="9.5" font-family="monospace" fill="#fca5a5">  U17 74HC86 (9,10,12,13) → на GND!</text>
+        <line x1="2020" y1="408" x2="2320" y2="408" stroke="#26334d" stroke-width="1.2"/>
+        <text x="2020" y="430" font-size="10.2" font-family="monospace" font-weight="700" fill="${c.estMa <= 400 ? '#4ade80' : '#f87171'}">Споживання: ~${c.estMa} мА (ліміт БЖ 400 мА)</text>
+        <text x="2020" y="449" font-size="9.4" font-family="monospace" fill="#cbd5e1">• Сегменти (${c.litSegs} × 6.4мА): ~${Math.round(c.litSegs * 6.4)} мА</text>
+        <text x="2020" y="467" font-size="9.4" font-family="monospace" fill="#cbd5e1">• Arduino+TFT (~65мА) + Логіка (~12мА)</text>
+        <text x="2020" y="485" font-size="9.4" font-family="monospace" fill="#cbd5e1">• Двокрапки (${c.colonOn ? '18' : '0'}мА) + Пищалка (${c.buzzerOn ? '25' : '0'}мА)</text>
+        <text x="2020" y="512" font-size="9.4" font-family="monospace" fill="#38bdf8">Порада: переріж дріт Q5 на SW_TEST для</text>
+        <text x="2020" y="528" font-size="9.4" font-family="monospace" fill="#38bdf8">швидкого прогону 09:59:59 → 10:00:00 (п.7)</text>
+      </g>`;
+
+      p += `<g>
+        <rect x="2000" y="572" width="340" height="235" rx="10" fill="#111827" stroke="#334155" stroke-width="1.6"/>
+        <text x="2020" y="598" font-size="11.5" font-family="monospace" font-weight="800" fill="#f8fafc">ТОЧКИ KINGST LA1010 / ОСЦИЛОГРАФА</text>
+        <line x1="2020" y1="608" x2="2320" y2="608" stroke="#26334d" stroke-width="1.2"/>
+        <text x="2020" y="630" font-size="9.5" font-family="monospace" fill="#4ade80">• CH0: U2 пін 1 (1.000 Гц, 50% шпар.)</text>
+        <text x="2020" y="650" font-size="9.5" font-family="monospace" fill="#38bdf8">• CH1: U3 пін 6 (SecO.QD → спад 9→0)</text>
+        <text x="2020" y="670" font-size="9.5" font-family="monospace" fill="#f43f5e">• CH2: U7 пін 3 (R_sec спалах на 6)</text>
+        <text x="2020" y="690" font-size="9.5" font-family="monospace" fill="#c084fc">• CH3: U6 пін 6 (70 мкс імпульс переносу)</text>
+        <text x="2020" y="710" font-size="9.5" font-family="monospace" fill="#fbbf24">• CH4: U7 пін 10 (R_hr скид при 24)</text>
+        <text x="2020" y="730" font-size="9.5" font-family="monospace" fill="#f472b6">• CH5..7: Arduino D8 (LATCH), D13, D12</text>
+        <text x="2020" y="760" font-size="9.5" font-family="monospace" fill="#94a3b8">Осцилограф на U1 пін 10/11 (10x щуп!):</text>
+        <text x="2020" y="778" font-size="9.5" font-family="monospace" fill="#94a3b8">1x щуп своєю ємністю (~100пФ) зриває кварц!</text>
+      </g>`;
+
+      // ================================================================
+      // 7. +1 ALARM BLOCK (BOTTOM-LEFT)
+      // ================================================================
+      p += `<rect x="20" y="1235" width="1215" height="815" rx="12" fill="rgba(245,158,11,0.04)" stroke="#b45309" stroke-width="1.5" stroke-dasharray="6,4"/>
+            <text x="360" y="1250" font-size="11.2" font-family="monospace" font-weight="800" fill="#fbbf24">+1 БАЛ (п.8): БУДИЛЬНИК — 13 DIP + 4×74HC86N + 13×1N4148 + 2N2222 + ПИЩАЛКА</text>`;
+
+      // Clickable 13 DIP switches for Alarm HH:MM
+      ALARM_BIT_DEFS.forEach((ab, i) => {
+        const boxIdx = Math.floor(i / 4);
+        const gateIdx = i % 4;
+        const gy = xorBoxY[boxIdx] + 44 + gateIdx * 32;
+        const on = c.dipBits[i] === 1;
+        p += `<g class="clickable" data-almdip="${i}">
+          <rect x="40" y="${gy - 4}" width="125" height="20" rx="3" fill="${on ? '#78350f' : '#0f172a'}" stroke="${on ? '#f59e0b' : '#475569'}" stroke-width="1.3"/>
+          <text x="102" y="${gy + 9.5}" text-anchor="middle" font-size="8.6" font-family="monospace" font-weight="700" fill="${on ? '#fde68a' : '#94a3b8'}">${ab.label}: ${on ? '1' : '0'}</text>
+        </g>`;
+      });
+
+      // U14..U17 SN74HC86N
+      for (let b = 0; b < 4; b++) {
+        const y0 = xorBoxY[b];
+        const icId = `U${14 + b}`;
+        const gatesHtml = [0, 1, 2, 3].map(g => {
+          const idx = b * 4 + g;
+          const gy = y0 + 44 + g * 32;
+          if (idx < 13) {
+            const ab = ALARM_BIT_DEFS[idx];
+            const outV = c.xorOuts[idx];
+            return `
+              ${pinBadge(360, gy - 6, ab.inA, `CLK=${c.clockAlmBits[idx]}`, 'left', c.clockAlmBits[idx] ? '#86efac' : '#e2e8f0')}
+              ${pinBadge(360, gy + 6, ab.inB, `DIP=${c.dipBits[idx]}`, 'left', c.dipBits[idx] ? '#fde68a' : '#e2e8f0')}
+              ${pinBadge(520, gy, ab.out, `${outV ? '≠1' : '=0'}`, 'right', outV ? '#fda4af' : '#bbf7d0')}
+            `;
+          } else if (idx === 13) {
+            // Gate 2 of U17: Inverter ~MISMATCH
+            return `
+              ${pinBadge(360, gy - 6, 4, 'MISMATCH', 'left', c.mismatch ? '#fda4af' : '#bbf7d0')}
+              ${pinBadge(360, gy + 6, 5, '+5V (INV)', 'left', '#fecaca')}
+              ${pinBadge(520, gy, 6, `ЗБІГ=${c.almMatch}`, 'right', c.almMatch ? '#4ade80' : '#e2e8f0')}
+            `;
+          } else {
+            const pA = g === 2 ? 9 : 12, pB = g === 2 ? 10 : 13, pY = g === 2 ? 8 : 11;
+            return `
+              ${pinBadge(360, gy - 6, pA, 'GND', 'left', '#cbd5e1')}
+              ${pinBadge(360, gy + 6, pB, 'GND', 'left', '#cbd5e1')}
+              ${pinBadge(520, gy, pY, 'вільн.', 'right', '#e2e8f0')}
+            `;
+          }
+        }).join('');
+
+        p += icGroup(icId, `
+          <rect x="360" y="${y0}" width="160" height="175" rx="7" fill="#fae8ff" stroke="#a21caf" stroke-width="2"/>
+          <text x="440" y="${y0 + 18}" text-anchor="middle" font-size="11.5" font-family="monospace" font-weight="800" fill="#0f172a">${icId} · SN74HC86N</text>
+          <text x="440" y="${y0 + 30}" text-anchor="middle" font-size="7.8" font-family="monospace" font-weight="700" fill="#86198f">4×XOR · 14=+5V, 7=GND</text>
+          ${gatesHtml}
+        `);
+
+        // Diodes 1N4148 for active XOR outputs
+        for (let g = 0; g < 4; g++) {
+          const idx = b * 4 + g;
+          if (idx < 13) {
+            const gy = y0 + 44 + g * 32;
+            p += diodeRight(595, gy, '');
+            p += jdot(685, gy, c.xorOuts[idx] ? '#fb7185' : '#64748b', isWireVisible(`ALM_XOR_${idx}`, ['alarm'], [icId]));
+          }
+        }
+      }
+
+      // MISMATCH pull-down + U17 pin5 +5V + SW_ALM + 2N2222 + Buzzer
+      p += vccSym(330, 1937);
+      p += resV(685, 1940, '10k') + gndSym(685, 1965);
+      p += `<g class="clickable" id="svg-sw-alm">
+        <rect x="760" y="1756" width="100" height="48" rx="6" fill="${state.almEnabled ? '#14532d' : '#1e293b'}" stroke="${state.almEnabled ? '#22c55e' : '#64748b'}" stroke-width="2"/>
+        <text x="810" y="1776" text-anchor="middle" font-size="10" font-family="monospace" font-weight="800" fill="#f8fafc">SW_ALM</text>
+        <text x="810" y="1792" text-anchor="middle" font-size="9" font-family="monospace" fill="${state.almEnabled ? '#86efac' : '#94a3b8'}">${state.almEnabled ? 'ON (+5V)' : 'OFF (0V)'}</text>
+      </g>`;
+
+      // 2N2222 Driver + Buzzer
+      p += resH(845, 1640, '2.2k', 28);
+      p += `<g>
+        <rect x="910" y="1595" width="265" height="125" rx="9" fill="${c.buzzerOn ? '#4c0519' : '#1e293b'}" stroke="${c.buzzerOn ? '#ef4444' : '#475569'}" stroke-width="2"/>
+        <text x="1042" y="1620" text-anchor="middle" font-size="11.5" font-family="monospace" font-weight="800" fill="#f8fafc">2N2222 + ПИЩАЛКА 5V</text>
+        <text x="1042" y="1640" text-anchor="middle" font-size="9.5" font-family="monospace" fill="#cbd5e1">Уставка: ${pad2(state.almH)}:${pad2(state.almM)} · Час: ${pad2(state.h)}:${pad2(state.m)}</text>
+        <text x="1042" y="1662" text-anchor="middle" font-size="10.5" font-family="monospace" font-weight="800" fill="${c.buzzerOn ? '#fca5a5' : (c.almMatch ? '#fde68a' : '#94a3b8')}">${c.buzzerOn ? 'ЗБІГ! ПІ-ПІ-ПІ (25 мА)' : (c.almMatch ? 'ЗБІГ (SW_ALM вимкнено)' : 'Очікування збігу...')}</text>
+        <text x="1042" y="1684" text-anchor="middle" font-size="8.5" font-family="monospace" fill="#94a3b8">Емітер→GND · Колектор→Пищалка(+1N4148)→+5V</text>
+        <text x="1042" y="1700" text-anchor="middle" font-size="8.5" font-family="monospace" fill="#94a3b8">+ паралельно LED_ALM з 330 Ом</text>
+      </g>`;
+
+      // ================================================================
+      // 8. +1 ARDUINO + 3× SN74HC165N + TFT ST7735 (BOTTOM-RIGHT)
+      // ================================================================
+      p += `<rect x="1265" y="1235" width="1075" height="815" rx="12" fill="rgba(236,72,153,0.04)" stroke="#be185d" stroke-width="1.5" stroke-dasharray="6,4"/>
+            <text x="1595" y="1250" font-size="11.2" font-family="monospace" font-weight="800" fill="#f472b6">+1 БАЛ (п.9): ARDUINO ЧИТАЄ 24 БІТИ ЧАСУ ЧЕРЕЗ 3×74HC165N ПО SPI І МАЛЮЄ TFT ST7735</text>`;
+
+      srMapping.forEach((sr, sIdx) => {
+        const y0 = sr.y0;
+        const hiVal = stages[sr.hiStage].d, loVal = stages[sr.loStage].d;
+        const inPins = [
+          { lbl: 'H (Дес B3)', pin: 6,  val: hiVal.bits[3] },
+          { lbl: 'G (Дес B2)', pin: 5,  val: hiVal.bits[2] },
+          { lbl: 'F (Дес B1)', pin: 4,  val: hiVal.bits[1] },
+          { lbl: 'E (Дес B0)', pin: 3,  val: hiVal.bits[0] },
+          { lbl: 'D (Од B3)',  pin: 14, val: loVal.bits[3] },
+          { lbl: 'C (Од B2)',  pin: 13, val: loVal.bits[2] },
+          { lbl: 'B (Од B1)',  pin: 12, val: loVal.bits[1] },
+          { lbl: 'A (Од B0)',  pin: 11, val: loVal.bits[0] }
+        ];
+        if (sIdx === 0) p += gndSym(1344, 1462);
+        p += icGroup(sr.ic, `
+          <rect x="1380" y="${y0}" width="184" height="230" rx="7" fill="#fce7f3" stroke="#be185d" stroke-width="2"/>
+          <text x="1472" y="${y0 + 18}" text-anchor="middle" font-size="11.5" font-family="monospace" font-weight="800" fill="#0f172a">${sr.ic} · 74HC165N</text>
+          <text x="1472" y="${y0 + 30}" text-anchor="middle" font-size="7.8" font-family="monospace" font-weight="700" fill="#9d174d">${sr.title} · 16=+5, 8,15=0</text>
+          ${inPins.map((ip, k) => pinBadge(1380, y0 + 34 + k * 21, ip.pin, ip.lbl, 'left', ip.val ? '#f9a8d4' : '#e2e8f0')).join('')}
+          ${pinBadge(1380, y0 + 207, 10, 'SER', 'left', '#e2e8f0')}
+          ${pinBadge(1564, y0 + 55,  9,  'QH (out)', 'right', '#f9a8d4')}
+          ${pinBadge(1564, y0 + 95,  1,  'SH/~LD', 'right', '#bae6fd')}
+          ${pinBadge(1564, y0 + 135, 2,  'CLK', 'right', '#86efac')}
+          ${pinBadge(1564, y0 + 175, 15, 'CLK_INH(0)', 'right', '#cbd5e1')}
+        `);
+      });
+
+      // Arduino Uno/Nano Box
+      p += icGroup('ARD', `
+        <rect x="1730" y="1355" width="200" height="275" rx="9" fill="#0f766e" stroke="#2dd4bf" stroke-width="2.2"/>
+        <text x="1830" y="1380" text-anchor="middle" font-size="13" font-family="monospace" font-weight="800" fill="#f8fafc">ARDUINO UNO/NANO</text>
+        <text x="1830" y="1396" text-anchor="middle" font-size="8.2" font-family="monospace" fill="#99f6e4">Тільки SPI читання + TFT</text>
+        <text x="1830" y="1596" text-anchor="middle" font-size="9" font-family="monospace" font-weight="700" fill="#ccfbf1">SPI: 0x${c.byteSecHex} 0x${c.byteMinHex} 0x${c.byteHrHex}</text>
+        <text x="1830" y="1612" text-anchor="middle" font-size="8.2" font-family="monospace" fill="#99f6e4">Сек · Хв · Год (24 біти)</text>
+        ${pinBadge(1730, 1420, 'D13', 'SCK', 'left', '#86efac')}
+        ${pinBadge(1730, 1455, 'D12', 'MISO', 'left', '#f9a8d4')}
+        ${pinBadge(1730, 1525, 'D8', 'LATCH', 'left', '#bae6fd')}
+        ${pinBadge(1930, 1420, 'D13', 'SCK', 'right', '#86efac')}
+        ${pinBadge(1930, 1455, 'D11', 'MOSI', 'right', '#bae6fd')}
+        ${pinBadge(1930, 1490, 'D10', 'CS', 'right', '#fde68a')}
+        ${pinBadge(1930, 1525, 'D9', 'DC', 'right', '#e9d5ff')}
+        ${pinBadge(1930, 1560, 'D7', 'RST', 'right', '#fecdd3')}
+      `);
+
+      // 5x 1k protection resistors between Arduino & TFT ST7735
+      [1420, 1455, 1490, 1525, 1560].forEach(ry => {
+        p += resH(1972, ry, '1k', 26);
+      });
+
+      // TFT ST7735 Box with live preview
+      p += icGroup('TFT', `
+        <rect x="2040" y="1355" width="275" height="275" rx="9" fill="#1e293b" stroke="#38bdf8" stroke-width="2.2"/>
+        <text x="2177" y="1380" text-anchor="middle" font-size="12.5" font-family="monospace" font-weight="800" fill="#f8fafc">TFT ST7735 (128×160)</text>
+        <text x="2177" y="1396" text-anchor="middle" font-size="8.2" font-family="monospace" fill="#94a3b8">VCC→5V/3.3V · GND→GND · LED→3.3V</text>
+        ${pinBadge(2040, 1420, 'SCK', '', 'left', '#86efac')}
+        ${pinBadge(2040, 1455, 'SDA', '', 'left', '#bae6fd')}
+        ${pinBadge(2040, 1490, 'CS',  '', 'left', '#fde68a')}
+        ${pinBadge(2040, 1525, 'A0',  '', 'left', '#e9d5ff')}
+        ${pinBadge(2040, 1560, 'RST', '', 'left', '#fecdd3')}
+        <rect x="2082" y="1420" width="210" height="175" rx="6" fill="#020617" stroke="#475569" stroke-width="1.6"/>
+        <text x="2187" y="1446" text-anchor="middle" font-size="9.5" font-family="monospace" font-weight="700" fill="#38bdf8">DIGITAL CLOCK SPI</text>
+        <text x="2187" y="1508" text-anchor="middle" font-size="31" font-family="monospace" font-weight="800" fill="#4ade80">${pad2(state.h)}:${pad2(state.m)}:${pad2(state.s)}</text>
+        <text x="2187" y="1546" text-anchor="middle" font-size="10.5" font-family="monospace" font-weight="700" fill="${c.buzzerOn ? '#f87171' : '#fbbf24'}">ALM ${pad2(state.almH)}:${pad2(state.almM)} ${state.almEnabled ? (c.buzzerOn ? '[ALARM!]' : '[ON]') : '[OFF]'}</text>
+        <text x="2187" y="1576" text-anchor="middle" font-size="8.5" font-family="monospace" fill="#94a3b8">1кОм на лініях даних</text>
+      `);
+
+      // Junction dots
+      p += jdot(1624, 1610, '#38bdf8', isWireVisible('SPI_LATCH', ['arduino'], ['ARD', 'U18', 'U19', 'U20']));
+      p += jdot(1638, 1650, '#22c55e', isWireVisible('SPI_SCK', ['arduino'], ['ARD', 'U18', 'U19', 'U20', 'TFT']));
+      p += jdot(550, 475, '#c084fc', isWireVisible('MIN_CLK', ['min'], ['U6', 'U4']));
+      p += jdot(550, 685, '#fbbf24', isWireVisible('HR_CLK', ['hr'], ['U6', 'U5']));
+      p += jdot(664, 878, '#f43f5e', isWireVisible('R_HR_OUT', ['hr'], ['U7', 'U5']));
+
+      return w + p;
+    }
+
+    function renderTables() {
+      const di = DISP_PINOUTS[state.dispType];
+      document.getElementById('pinout-disp-badge').textContent = di.label;
+
+      const pinRows = [
+        ['1. Генератор', 'Кварц 32768 Гц + C1/C2 (22 пФ C0G) + R_f(10M) + R_s(100k)', 'U1 CD4060BE піни 11 (CLK_I) і 10 (CLK_O); пін 12 → GND', 'Живлення U1: пін 16=+5V, пін 8=GND (+100 нФ)'],
+        ['1. Дільник 1 Гц', 'U1 CD4060BE пін 3 (Q14, 2 Гц)', 'U2 CD4013BE пін 3 (CLK1); пін 2 (~Q1) → пін 5 (D1)', 'Піни 4,6 та 8,9,10,11 → GND; на піні 1 (Q1) = 1.000 Гц'],
+        ['1. Тест 1 кГц', 'U1 пін 5 (Q5 = 1024 Гц) і U2 пін 1 (1 Гц)', 'Через SW_TEST → U3 CD4518BE #1 пін 1 (1CLK)', 'Пункт 7: перекинути на Q5 для швидкого тесту 09:59:59 і 23:59:59'],
+        ['2. Сек. од.→дес.', 'U3 пін 6 (1QD)', 'U3 пін 10 (2EN↓); пін 9 (2CLK) → GND; пін 2 (1EN) → +5V', 'Пін 7 (1RST) → GND; інкремент десятків на спаді 9→0'],
+        ['2. Скид Сек.=6', 'U3 пін 12 (2QB), пін 13 (2QC)', 'U7 CD4081BE піни 1, 2 → пін 3 (1Y) → U3 пін 15 (2RST)', 'Формула R_sec = QB · QC (скидає десятки секунд при 6→0)'],
+        ['3. Перенос Сек→Хв', 'U3 пін 13 (Sec_tens.QC)', '10 нФ + 10 кОм(+5V) + 1N4148(+5V) → U6 74HC14 пін 5 → 6', 'Перетворює спад QC на 59→00 у чистий 70 мкс HIGH імпульс'],
+        ['3. Кнопка «Хв»', 'BTN_MIN (GND) + 10k(+5V) + 10k/1µF', 'U6 74HC14 пін 1 → 2; далі D1 і D3 (1N4148) + 10k(GND) → U4 пін 1', 'Працює в будь-яку секунду без блокування з боку Сек.'],
+        ['3. Хв. од.→дес.', 'U4 пін 6 (1QD) → пін 10 (2EN↓)', 'U4 піни 12(2QB), 13(2QC) → U7 піни 5,6 → 4 → U4 пін 15 (2RST)', 'Одиниці 0..9, десятки скидаються при 6 (R_min = QB·QC)'],
+        ['4. Перенос Хв→Год', 'U4 пін 13 (Min_tens.QC)', '10 нФ + 10 кОм(+5V) + 1N4148(+5V) → U6 пін 9 → 8 → D4(1N4148)', 'Разом із кнопкою «Год» (U6 3→4 → D2) йде на U5 пін 1 (1CLK)'],
+        ['4. Скид Год.=24', 'U5 пін 12 (HrT.QB) і пін 5 (HrO.QC)', 'U7 CD4081BE піни 8, 9 → пін 10 (3Y) → U5 пін 7 (1RST) І пін 15 (2RST)', 'Скидає обидва лічильники годин при 24 (R_hr = HrT.QB·HrO.QC)'],
+        ['5. Двокрапки', 'U2 CD4013 пін 2 (~Q1, 1 Гц)', 'U6 74HC14 піни 11→10 і 13→12 → 2×330 Ом → 2×LED → GND', 'Буфер 74HC14 не дає світлодіодам просадити вихід CD4013'],
+        ['5. 6×CD4511 + LED', '24 виходи U3, U4, U5 (QA..QD)', 'U8..U13 CD4511BE піни 7(A),1(B),2(C),6(D); 3,4→+5V, 5→GND', `Через 42×330 Ом на ${di.label} (${di.pins.a},${di.pins.b},${di.pins.c},${di.pins.d},${di.pins.e},${di.pins.f},${di.pins.g}); ${di.cathodes}`],
+        ['6. +1 Будильник', '13 бітів HH:MM (U4,U5) + 13 DIP (10k→GND)', 'U14..U17 SN74HC86N → 13×1N4148 → U17(4,5→6) → U7(12,13→11)', 'При 4Y=1 через 2.2 кОм вмикає 2N2222 + пищалку 5V + 1N4148'],
+        ['7. +1 Arduino SPI', '24 біти U5→U18, U4→U19, U3→U20 (74HC165)', 'U18 QH(9)→U19 SER(10), U19 QH(9)→U20 SER(10)→D12 (MISO)', 'Спільні D8→пін 1 (SH/~LD), D13→пін 2 (CLK), пін 15→GND'],
+        ['7. +1 TFT ST7735', 'Arduino D13, D11, D10, D9, D7', 'Через 1 кОм (захист 3.3V) → TFT SCK, SDA, CS, A0, RST', 'Живлення 5V/3.3V, LED→3.3V, GND→GND']
+      ];
+
+      document.getElementById('pin-table-body').innerHTML = pinRows.map(r => `
+        <tr>
+          <td class="c-sky" style="font-weight:700; white-space:nowrap;">${r[0]}</td>
+          <td>${r[1]}</td>
+          <td class="c-emerald">${r[2]}</td>
+          <td class="c-muted">${r[3]}</td>
+        </tr>
+      `).join('');
+
+      const bomRows = [
+        ['Кварц 32768 Гц + 2× 22 пФ C0G', '1 + 2', 'Генератор U1 CD4060', 'Саме C0G/NP0 (не X7R)'],
+        ['CD4060BE + CD4013BE + CD4081BE', '1 + 1 + 1', 'Генератор 1 Гц + 3×Reset + Alarm AND', 'У CD4081 виходи 3, 4, 10, 11!'],
+        ['CD4518BE (Здвоєний BCD)', '3 шт', 'U3 (Сек), U4 (Хв), U5 (Год)', 'У переліку складу нема — ДОКУПИТИ'],
+        ['CD4511BE (BCD→7-seg)', '6 шт', 'U8..U13 дешифратори', 'Є на складі; 3,4→+5V, 5→GND'],
+        ['SN74HC14N (6×Шмітт)', '1 шт', 'Кнопки + переноси + двокрапки LED', 'Усі 6 інверторів задіяні'],
+        ['SN74HC86N (4×XOR, +1)', '4 шт', 'U14..U17 будильник (13 біт + INV)', 'Є на складі (59 шт. у лабі)'],
+        ['SN74HC165N (SPI зсув, +1)', '3 шт', 'U18..U20 зчитування 24 біт в Arduino', 'Умови п.9 + Загальні правила'],
+        ['7-сегм. індикатор сп. катод', '6 шт', 'DSP0..DSP5 (3611AS або 5161AS)', 'Два виводи катодів на GND'],
+        ['Резистори 330 Ом (0.25 Вт)', '45 шт', '42 на сегменти + 2 двокрапки + LED_ALM', 'P≈0.014 Вт ≪ 0.125 Вт (2× запас)'],
+        ['Резистори 10 кОм', '23 шт', 'Кнопки (4), переноси (2), діодне АБО (3), DIP (14)', 'Підтяжки до GND / +5V'],
+        ['Резистори 10 МОм, 100 кОм, 2.2 кОм, 1 кОм', '1 + 1 + 1 + 5', 'Генератор (10M, 100k), база 2N2222 (2.2k), TFT (5×1k)', 'Захист логіки й 3.3V TFT'],
+        ['Конденсатори 100 нФ (0.1 мкФ)', '20 шт', 'Живлення VCC–GND біля кожної з 20 ІС', 'Обовʼязкова вимога схеми та KiCad'],
+        ['Конденсатори 1 мкФ (×2), 10 нФ (×2)', '2 + 2', 'Антибрязкіт кнопок (1µF) + переноси (10nF)', 'Плівка або кераміка'],
+        ['Діоди 1N4148', '20 шт', 'АБО кнопок (4), обмежувачі (2), будильник (13), flyback (1)', 'Обовʼязковий зворотний діод на пищалку'],
+        ['2N2222 + Пищалка 5V + Кнопки (×2)', '1 + 1 + 2', 'Ключ будильника + «Хв»/«Год»', 'DIP-перемикачі: 2×DIP-8 (або 14 поз.) + SW_ALM'],
+        ['Arduino Uno/Nano + TFT ST7735 (+1)', '1 + 1', 'Зчитування 24 біт по SPI + екран', 'Тільки індикація, не рахує час!']
+      ];
+
+      document.getElementById('bom-table-body').innerHTML = bomRows.map(r => `
+        <tr>
+          <td class="c-amber" style="font-weight:700;">${r[0]}</td>
+          <td class="c-emerald" style="white-space:nowrap;">${r[1]}</td>
+          <td>${r[2]}</td>
+          <td class="c-muted">${r[3]}</td>
+        </tr>
+      `).join('');
+    }
+
+    function updateInspector() {
+      const bar = document.getElementById('insp-bar');
+      const clrBtn = document.getElementById('btn-clear-sel');
+      if (state.selectedWire && wireRegistry[state.selectedWire]) {
+        const w = wireRegistry[state.selectedWire];
+        clrBtn.classList.remove('hidden');
+        bar.innerHTML = `<span class="mono" style="font-weight:700; color:${w.col}">${state.selectedWire} (${w.active ? 'HIGH = 1' : 'LOW = 0'}):</span> <span style="color:var(--fg)">${w.desc}</span>`;
+      } else if (state.selectedIc && IC_INFO[state.selectedIc]) {
+        const ic = IC_INFO[state.selectedIc];
+        clrBtn.classList.remove('hidden');
+        bar.innerHTML = `<span class="mono c-amber" style="font-weight:700;">${ic.name}:</span> <span style="color:var(--fg)">${ic.desc}</span>`;
+      } else {
+        clrBtn.classList.add('hidden');
+        bar.innerHTML = `Клікни на будь-який <strong>провід</strong> або <strong>мікросхему</strong> — підсвітяться точні піни й призначення. Клікай прямо на схеме кнопки <strong class="c-purple">«Хв»</strong>, <strong class="c-amber">«Год»</strong>, <strong class="c-emerald">SW_TEST</strong> та <strong class="c-amber">DIP будильника</strong>.`;
+      }
+    }
+
+    function applyZoom() {
+      const svg = document.getElementById('full-svg');
+      svg.style.width = `${state.zoom}%`;
+      document.querySelectorAll('.zoom-btn').forEach(b => {
+        const z = Number(b.dataset.zoom);
+        b.className = `zoom-btn btn-mono btn-sm ${state.zoom === z ? 'btn-active' : 'btn-muted'}`;
+      });
+    }
+
+    function renderAll() {
+      const c = computeClock();
+      const timeStr = `${pad2(state.h)}:${pad2(state.m)}:${pad2(state.s)}`;
+      const almStr = `${pad2(state.almH)}:${pad2(state.almM)}`;
+
+      document.getElementById('header-summary').textContent =
+        `Час: ${timeStr} | Уставка будильника: ${almStr} (${state.almEnabled ? 'ON' : 'OFF'}) | ${c.buzzerOn ? 'БУДИЛЬНИК СПРАЦЮВАВ!' : 'Схема активна'} | Струм: ~${c.estMa} / 400 мА`;
+
+      document.getElementById('st-clk').textContent = state.fastTest ? 'ТЕСТ 1024 Гц (U1 Q5)' : `1.000 Гц (Q14÷2=${state.halfPhase})`;
+      document.getElementById('st-sec').textContent = `${pad2(state.s)} (${bitsStr(c.d.secT.bits)} ${bitsStr(c.d.secO.bits)})`;
+      document.getElementById('st-min').textContent = `${pad2(state.m)} (${bitsStr(c.d.minT.bits)} ${bitsStr(c.d.minO.bits)})`;
+      document.getElementById('st-hr').textContent  = `${pad2(state.h)} (${bitsStr(c.d.hrT.bits)} ${bitsStr(c.d.hrO.bits)})`;
+      document.getElementById('st-alm').innerHTML   = c.buzzerOn
+        ? `<span class="c-red">ЗБІГ ${almStr} → ПИЩИТЬ!</span>`
+        : (c.almMatch ? `<span class="c-amber">ЗБІГ ${almStr} (SW_ALM=0)</span>` : `<span class="c-muted">Уст. ${almStr} (чекає)</span>`);
+      document.getElementById('st-spi').textContent = `0x${c.byteSecHex} 0x${c.byteMinHex} 0x${c.byteHrHex}`;
+      document.getElementById('st-disp').textContent = timeStr;
+      document.getElementById('st-ma').textContent = `${c.estMa} / 400 мА`;
+      document.getElementById('st-ma').style.color = c.estMa <= 400 ? '#4ade80' : '#f87171';
+
+      const btnRun = document.getElementById('btn-run');
+      btnRun.textContent = state.running ? 'Пауза (1 Гц)' : 'Пуск (1 Гц)';
+      btnRun.className = state.running ? 'btn-emerald' : 'btn-muted';
+
+      const btnFast = document.getElementById('btn-fast');
+      btnFast.textContent = `Тест 1 кГц (п.7): ${state.fastTest ? 'УВІМК' : 'ВИМК'}`;
+      btnFast.className = state.fastTest ? 'btn-amber' : 'btn-muted';
+
+      const btnAlm = document.getElementById('btn-alm-sw');
+      btnAlm.textContent = `Будильник: ${state.almEnabled ? 'УВІМК' : 'ВИМК'}`;
+      btnAlm.className = state.almEnabled ? 'btn-rose' : 'btn-muted';
+
+      document.getElementById('tab-full').classList.toggle('hidden', state.activeTab !== 'full');
+      document.getElementById('tab-pinout').classList.toggle('hidden', state.activeTab !== 'pinout');
+      document.getElementById('tab-math').classList.toggle('hidden', state.activeTab !== 'math');
+
+      if (state.activeTab === 'full') {
+        const svg = document.getElementById('full-svg');
+        svg.innerHTML = renderSchematic(c);
+
+        svg.querySelectorAll('[data-wid]').forEach(el => {
+          el.addEventListener('click', e => {
+            e.stopPropagation();
+            const id = el.getAttribute('data-wid');
+            state.selectedIc = null;
+            state.selectedWire = state.selectedWire === id ? null : id;
+            renderAll();
+          });
+        });
+
+        svg.querySelectorAll('[data-ic]').forEach(el => {
+          el.addEventListener('click', e => {
+            e.stopPropagation();
+            const id = el.getAttribute('data-ic');
+            state.selectedWire = null;
+            state.selectedIc = state.selectedIc === id ? null : id;
+            renderAll();
+          });
+        });
+
+        svg.querySelectorAll('[data-almdip]').forEach(el => {
+          el.addEventListener('click', e => {
+            e.stopPropagation();
+            const idx = Number(el.getAttribute('data-almdip'));
+            const cur = computeClock().dipBits.slice();
+            cur[idx] ^= 1;
+            const hrT = (cur[0] << 1) | cur[1];
+            const hrO = (cur[2] << 3) | (cur[3] << 2) | (cur[4] << 1) | cur[5];
+            const minT = (cur[6] << 2) | (cur[7] << 1) | cur[8];
+            const minO = (cur[9] << 3) | (cur[10] << 2) | (cur[11] << 1) | cur[12];
+            state.almH = hrT * 10 + hrO;
+            state.almM = minT * 10 + minO;
+            renderAll();
+          });
+        });
+
+        const swTest = document.getElementById('svg-sw-test');
+        if (swTest) swTest.addEventListener('click', e => { e.stopPropagation(); state.fastTest = !state.fastTest; renderAll(); });
+        const bMin = document.getElementById('svg-btn-min');
+        if (bMin) bMin.addEventListener('click', e => { e.stopPropagation(); stepMinuteBtn(); });
+        const bHr = document.getElementById('svg-btn-hr');
+        if (bHr) bHr.addEventListener('click', e => { e.stopPropagation(); stepHourBtn(); });
+        const swAlm = document.getElementById('svg-sw-alm');
+        if (swAlm) swAlm.addEventListener('click', e => { e.stopPropagation(); state.almEnabled = !state.almEnabled; renderAll(); });
+
+        svg.onclick = () => {
+          if (state.selectedWire || state.selectedIc) {
+            state.selectedWire = null;
+            state.selectedIc = null;
+            renderAll();
+          }
+        };
+
+        updateInspector();
+        applyZoom();
+      }
+
+      renderTables();
+
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        const active = b.dataset.tab === state.activeTab;
+        b.className = `tab-btn ${active ? 'btn-active' : 'btn-muted'}`;
+      });
+      document.querySelectorAll('.grp-btn').forEach(b => {
+        const active = b.dataset.grp === state.filterGrp && !state.selectedWire && !state.selectedIc;
+        b.className = `grp-btn btn-sm ${active ? 'btn-active' : 'btn-muted'}`;
+      });
+    }
+
+    // Drag-to-pan on zoomed schematic
+    (function setupPan() {
+      const box = document.getElementById('sch-scroll');
+      let down = false, sx = 0, sy = 0, sl = 0, st = 0;
+      box.addEventListener('mousedown', e => {
+        if (e.target.closest('[data-wid],[data-ic],[data-almdip],.clickable')) return;
+        down = true; sx = e.clientX; sy = e.clientY; sl = box.scrollLeft; st = box.scrollTop;
+        box.classList.add('panning');
+      });
+      window.addEventListener('mousemove', e => {
+        if (!down) return;
+        box.scrollLeft = sl - (e.clientX - sx);
+        box.scrollTop = st - (e.clientY - sy);
+      });
+      window.addEventListener('mouseup', () => { down = false; box.classList.remove('panning'); });
+    })();
+
+    // Timers: 500ms half-second beat for 1Hz blink, or fast 1kHz test burst
+    setInterval(() => {
+      if (!state.running) return;
+      if (state.fastTest) {
+        for (let i = 0; i < 40; i++) stepSecond();
+        renderAll();
+      } else {
+        state.halfPhase ^= 1;
+        if (state.halfPhase === 1) stepSecond();
+        renderAll();
+      }
+    }, 500);
+
+    document.getElementById('btn-run').addEventListener('click', () => { state.running = !state.running; renderAll(); });
+    document.getElementById('btn-fast').addEventListener('click', () => { state.fastTest = !state.fastTest; renderAll(); });
+    document.getElementById('btn-tick').addEventListener('click', () => { stepSecond(); state.halfPhase = 1; renderAll(); });
+    document.getElementById('btn-min').addEventListener('click', stepMinuteBtn);
+    document.getElementById('btn-hr').addEventListener('click', stepHourBtn);
+    document.getElementById('btn-alm-sw').addEventListener('click', () => { state.almEnabled = !state.almEnabled; renderAll(); });
+    document.getElementById('btn-clear-sel').addEventListener('click', () => { state.selectedWire = null; state.selectedIc = null; renderAll(); });
+
+    document.getElementById('disp-select').addEventListener('change', e => { state.dispType = e.target.value; renderAll(); });
+    document.getElementById('alm-preset').addEventListener('change', e => {
+      const [ah, am] = e.target.value.split(',').map(Number);
+      setAlarmPreset(ah, am);
+    });
+
+    document.querySelectorAll('.preset-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        const [hh, mm, ss] = b.dataset.time.split(',').map(Number);
+        state.h = hh; state.m = mm; state.s = ss; state.halfPhase = 1;
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        state.activeTab = b.dataset.tab;
+        state.selectedWire = null; state.selectedIc = null;
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll('.grp-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        state.filterGrp = b.dataset.grp;
+        state.selectedWire = null; state.selectedIc = null;
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll('.zoom-btn').forEach(b => {
+      b.addEventListener('click', () => { state.zoom = Number(b.dataset.zoom); applyZoom(); });
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
