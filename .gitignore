@@ -2,6 +2,7 @@
 ceir_exams.pdf
 *.kicad_pcb-bak
 *.kicad_sch-bak
+*.kicad_prl
 *-backups/
 fp-info-cache
 _tmp_*/

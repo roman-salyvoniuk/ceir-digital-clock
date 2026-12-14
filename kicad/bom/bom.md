@@ -29,10 +29,10 @@
 | `U5, U4, U3` | **CD4518BE** | 3 | `DIP-16_W7.62mm_Socket` | Counters |
 | `C1..C20 (20 шт.)` | **100nF** | 20 | `C_Disc_D5.0mm_W2.5mm_P5.00mm` | Decoupling |
 | `R53..R42 (44 шт.)` | **330** | 44 | `R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal` | Display |
-| `DS6, DS5, DS4, DS3, DS2, DS1` | **5161AS** | 6 | `7SegmentLED_LTS6760_LTS6780` | Display |
+| `DS6, DS5, DS4, DS3, DS2, DS1` | **5611AB** | 6 | `7SegmentLED_LTS6760_LTS6780` | Display |
 | `U13, U12, U11, U10, U9, U8` | **CD4511BE** | 6 | `DIP-16_W7.62mm_Socket` | Display |
-| `D7` | **LED_COL1** | 1 | `LED_D5.0mm` | Display |
-| `D8` | **LED_COL2** | 1 | `LED_D5.0mm` | Display |
+| `D7` | **LED_COL1 (синій)** | 1 | `LED_D5.0mm` | Display |
+| `D8` | **LED_COL2 (синій)** | 1 | `LED_D5.0mm` | Display |
 | `R44` | **100k** | 1 | `R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal` | Generator |
 | `R43` | **10M** | 1 | `R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal` | Generator |
 | `C21, C22` | **22pF** | 2 | `C_Disc_D5.0mm_W2.5mm_P5.00mm` | Generator |
