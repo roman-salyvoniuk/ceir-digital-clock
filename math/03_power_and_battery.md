@@ -73,32 +73,32 @@ $$C_{\text{usable}} = 0.90 \cdot 2600\text{ мА·год} = 2340\text{ мА·г�
 
 $$E_{\text{usable}} = V_{\text{bat,avg}} \cdot C_{\text{usable}} = 7.4\text{ В} \cdot 2.34\text{ А·год} = 17.32\text{ Вт·год}$$
 
-ККД перетворювача `XL4015` при вхідній напрузі `7.4 В`, вихідній `5.0 В` і струмі `0.2–0.35 А` становить $\eta \approx 85\%$ ($0.85$).
+ККД перетворювача `XL4015` при вхідній напрузі `7.4 В`, вихідній `5.0 В` і струмі `0.1–0.25 А` становить $\eta \approx 85\%$ ($0.85$).
 
 ### Час роботи в основних режимах
 
-**1. Середній режим (повна схема з Arduino + TFT, $I_{\text{out}} = 270\text{ мА}$):**
+**1. Середній режим (повна схема з Arduino + TFT, $I_{\text{out}} = 161\text{ мА}$):**
 
-$$P_{\text{out}} = 5.0 \cdot 0.270 = 1.35\text{ Вт}, \qquad P_{\text{in}} = \frac{P_{\text{out}}}{\eta} = \frac{1.35}{0.85} = 1.59\text{ Вт}$$
+$$P_{\text{out}} = 5.0 \cdot 0.161 = 0.805\text{ Вт}, \qquad P_{\text{in}} = \frac{P_{\text{out}}}{\eta} = \frac{0.805}{0.85} \approx 0.95\text{ Вт}$$
 
-$$t_{\text{run,full}} = \frac{E_{\text{usable}}}{P_{\text{in}}} = \frac{17.32}{1.59} \approx 10.9\text{ год}$$
+$$t_{\text{run,full}} = \frac{E_{\text{usable}}}{P_{\text{in}}} = \frac{17.32}{0.947} \approx 18.3\text{ год}$$
 
-**2. Середній режим (базова схема без Arduino + TFT, $I_{\text{out}} = 205\text{ мА}$):**
+**2. Середній режим (базова схема без Arduino + TFT, $I_{\text{out}} = 96\text{ мА}$):**
 
-$$P_{\text{out}} = 5.0 \cdot 0.205 = 1.025\text{ Вт}, \qquad P_{\text{in}} = \frac{1.025}{0.85} = 1.21\text{ Вт}$$
+$$P_{\text{out}} = 5.0 \cdot 0.096 = 0.480\text{ Вт}, \qquad P_{\text{in}} = \frac{P_{\text{out}}}{\eta} = \frac{0.480}{0.85} \approx 0.56\text{ Вт}$$
 
-$$t_{\text{run,base}} = \frac{E_{\text{usable}}}{P_{\text{in}}} = \frac{17.32}{1.21} \approx 14.3\text{ год}$$
+$$t_{\text{run,base}} = \frac{E_{\text{usable}}}{P_{\text{in}}} = \frac{17.32}{0.565} \approx 30.7\text{ год}$$
 
-**3. Максимальний режим навантаження ($I_{\text{out}} = 371\text{ мА}$):**
+**3. Максимальний режим навантаження (`88:88:88` + будильник + Arduino + TFT, $I_{\text{out}} = 236\text{ мА}$):**
 
-$$P_{\text{out}} = 5.0 \cdot 0.371 = 1.855\text{ Вт}, \qquad P_{\text{in}} = \frac{1.855}{0.85} = 2.18\text{ Вт}$$
+$$P_{\text{out}} = 5.0 \cdot 0.236 = 1.180\text{ Вт}, \qquad P_{\text{in}} = \frac{P_{\text{out}}}{\eta} = \frac{1.180}{0.85} \approx 1.39\text{ Вт}$$
 
-$$t_{\text{run,max}} = \frac{E_{\text{usable}}}{P_{\text{in}}} = \frac{17.32}{2.18} \approx 7.9\text{ год}$$
+$$t_{\text{run,max}} = \frac{E_{\text{usable}}}{P_{\text{in}}} = \frac{17.32}{1.388} \approx 12.5\text{ год}$$
 
 ### Тепловий режим XL4015
 
-У найгіршому режимі ($P_{\text{out}} = 1.86\text{ Вт}$, $\eta = 0.85$) теплові втрати на модулі `XL4015` становлять усього:
+У найгіршому режимі ($P_{\text{out}} = 1.18\text{ Вт}$, $\eta = 0.85$) теплові втрати на модулі `XL4015` становлять усього:
 
-$$P_{\text{loss}} = P_{\text{in}} - P_{\text{out}} = 2.18 - 1.86 = 0.32\text{ Вт}$$
+$$P_{\text{loss}} = P_{\text{in}} - P_{\text{out}} = 1.39 - 1.18 = 0.21\text{ Вт}$$
 
-Додатковий радіатор не потрібен — нагрів мікросхеми над кімнатною температурою не перевищує $+15\text{ °C}$.
+Додатковий радіатор не потрібен — нагрів мікросхеми над кімнатною температурою не перевищує $+10\text{ °C}$.

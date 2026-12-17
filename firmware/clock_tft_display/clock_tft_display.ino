@@ -98,7 +98,7 @@ void readClockRegisters() {
   digitalWrite(PIN_TFT_CS, HIGH);
   latchShiftRegisters();
 
-  SPI.beginTransaction(SPISettings(SPI_CLOCK_HZ, MSBFIRST, SPI_MODE0));
+  SPI.beginTransaction(SPISettings(SPI_CLOCK_HZ, MSBFIRST, SPI_MODE2));
   uint8_t rawSeconds = SPI.transfer(DUMMY_TX_BYTE);
   uint8_t rawMinutes = SPI.transfer(DUMMY_TX_BYTE);
   uint8_t rawHours = SPI.transfer(DUMMY_TX_BYTE);
